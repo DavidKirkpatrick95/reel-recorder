@@ -1655,7 +1655,7 @@
 
   /* the library: every test script, and the covers on file */
   Promise.all([fetch('tests.json').then(function (r) { return r.json(); }), savedReady]).then(function (both) { var list = both[0];
-    list.forEach(function (t) { if (t && t.levels && t.levels.length) TESTS.push({ group: t.group, id: t.id, name: t.name, description: t.description || '', bookName: t.bookName || null, secretCode: t.secretCode || null, levels: t.levels.map(function (L) { return { wpm: L.wpm, text: L.text }; }) }); });
+    list.forEach(function (t) { if (t && t.levels && t.levels.length) TESTS.push({ group: t.group, id: t.id, name: t.name, description: t.description || '', bookName: t.bookName || null, secretCode: t.secretCode || null, levels: t.levels.map(function (L) { return { wpm: L.wpm, text: (/[?&]plain=1/.test(location.search) && L.plain) || L.text }; }) }); });
     if (!testById(st.test) || testById(st.test).id !== st.test) st.test = TESTS[0].id;
     /* ?record=1&test=<id> records another test without touching the saved choice (record mode never saves) */
     var qTest = decodeURIComponent((location.search.match(/[?&]test=([^&]+)/) || [])[1] || '');

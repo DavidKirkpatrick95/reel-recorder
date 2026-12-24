@@ -1033,7 +1033,7 @@ async function boot() {
   for (const k of ['intro', 'introSound']) if (Q.has(k)) st[k] = Q.get(k) === '1';
   for (const k of ['test', 'paceMode', 'bg', 'faceFile']) if (Q.has(k)) st[k] = Q.get(k);
   if (Q.has('topBar')) st.topBar = Q.get('topBar') === '1';
-  tests = l;
+  tests = Q.get('plain') === '1' ? l.map((x) => ({ ...x, levels: (x.levels || []).map((L) => (L.plain ? { ...L, text: L.plain } : L)) })) : l;   // phone: level intros off
   $('search').placeholder = `Search ${tests.length} tests…`;
   test = tests.find((x) => x.id === st.test) || tests[0];
   st.test = test.id;

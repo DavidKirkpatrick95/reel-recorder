@@ -46,7 +46,7 @@ async function loadBurns() {
   if (DATA.burns) return;
   const tests = await fetch('../burns-sim/tests.json').then(r => r.json());
   DATA.burns = tests.filter(x => x && x.levels && x.levels.length).map(x => ({ id: x.id, name: x.name, group: x.group, secret: x.secretCode || null, book: null,
-    levels: x.levels.filter(l => l && l.text && l.wpm).map((l, i) => ({ label: l.label || 'LEVEL ' + (i + 1), wpm: l.wpm, text: l.text })) }));
+    levels: x.levels.filter(l => l && l.text && l.wpm).map((l, i) => ({ label: l.label || 'LEVEL ' + (i + 1), wpm: l.wpm, text: l.text, ...(l.plain && l.plain !== l.text ? { plain: l.plain } : {}) })) }));
   DATA.burnsGroups = [...new Set(DATA.burns.map(x => x.group))];
 }
 const groupsNow = () => (S.type === 'fade' ? DATA.burnsGroups || [] : DATA.groups);
@@ -57,7 +57,7 @@ async function loadData() {
   ]);
   DATA.covers = covers;
   const slim = x => ({ id: x.id, name: x.name, group: x.group, secret: x.secretCode || null, book: x.bookName || null,
-    levels: (x.levels || []).filter(l => l && l.text && l.wpm).map(l => ({ label: l.label || 'LEVEL', wpm: l.wpm, text: l.text, ...(l.wordsPerFlash > 1 ? { wordsPerFlash: l.wordsPerFlash } : {}) })) });
+    levels: (x.levels || []).filter(l => l && l.text && l.wpm).map(l => ({ label: l.label || 'LEVEL', wpm: l.wpm, text: l.text, ...(l.plain && l.plain !== l.text ? { plain: l.plain } : {}), ...(l.wordsPerFlash > 1 ? { wordsPerFlash: l.wordsPerFlash } : {}) })) });
   const all = tests.map(slim).filter(x => x.levels.length);
   const summaries = {};
   all.filter(x => x.group === 'Book summary tests' && x.book).forEach(x => { summaries[x.book] = x.levels; });
@@ -138,7 +138,10 @@ const list = () => {
   return pool().filter(x => x.group === S.group);
 };
 const current = () => list()[S.idx] || list()[0];
-const levelsOf = sc => (S.version === 'summary' && sc.summary ? sc.summary : sc.levels);
+/* level intros: "with" is the script as written; "without" drops the repeated how-you're-doing lines (levels[i].plain) */
+let PLAIN = false; try { PLAIN = localStorage.getItem('phone-plain') === '1'; } catch {}
+const hasPlain = sc => !!sc && (sc.levels.some(l => l.plain) || !!(sc.summary && sc.summary.some(l => l.plain)));
+const levelsOf = sc => { const base = S.version === 'summary' && sc.summary ? sc.summary : sc.levels; return PLAIN ? base.map(l => (l.plain ? { ...l, text: l.plain } : l)) : base; };
 function secondsOf(levels, speed = 1) {
   return (HEADLINE_HOLD + levels.reduce((s, l, i) => s + cardMs(i) + (l.wordsPerFlash > 1 ? Math.ceil(wordsOf(l.text).length / Math.round(l.wordsPerFlash)) * Math.round(l.wordsPerFlash) : wordsOf(l.text).length) * 60000 / (l.wpm * speed) + (i < levels.length - 1 ? LEVEL_PAUSE : 0), 0) + END_HOLD) / 1000;
 }
@@ -241,15 +244,29 @@ function renderScript() {
     p.appendChild(chips);
     const row = el('div', 'cards');
     list().forEach((sc, i) => {
-      const c = el('button', 'card' + (i === S.idx ? ' on' : ''), `<b>${esc(sc.name)}</b><span>${sc.levels.length} levels · ${fmt(secondsOf(sc.levels))}${sc.secret ? ' · "' + esc(sc.secret) + '"' : ''}</span>`);
+      const c = el('button', 'card' + (i === S.idx ? ' on' : ''), `<b>${esc(sc.name)}</b><span>${sc.levels.length} levels · ${fmt(secondsOf(levelsOf(sc)))}${sc.secret ? ' · "' + esc(sc.secret) + '"' : ''}</span>`);
       c.addEventListener('click', () => { S.idx = i; row.querySelectorAll('.card').forEach((x, j) => x.classList.toggle('on', j === i)); renderRead(true); });
       row.appendChild(c);
     });
     p.appendChild(row);
     requestAnimationFrame(() => { chips.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); });
   }
+  introSeg(p);
   S.justPicked = false;
   renderRead(false);
+}
+function introSeg(p) {
+  const box = el('div', 'set');
+  const b = el('button', 'tog', `<span>Level intros<small>On: the script as written, with the "you're faster than most adults" lines. Off: those repeated lines come out and only the ideas, the story and the secret word stay.</small></span><i class="sw"></i>`);
+  b.id = 'introTog';
+  b.setAttribute('aria-pressed', String(!PLAIN));
+  b.addEventListener('click', () => {
+    PLAIN = !PLAIN; try { localStorage.setItem('phone-plain', PLAIN ? '1' : '0'); } catch {}
+    b.setAttribute('aria-pressed', String(!PLAIN));
+    const y = $('#scriptScroll').scrollTop; renderScript(); $('#scriptScroll').scrollTop = y;
+  });
+  if (isMemory()) box.style.display = 'none';
+  box.appendChild(b); p.appendChild(box);
 }
 function memoryToggle(p) {
   const box = el('div', 'set');
@@ -596,11 +613,11 @@ $('#toCamera').addEventListener('click', () => go('record'));
 const isGameType = () => S.type === 'fade' || S.type === 'eye';
 function gameSrc() {
   const sc = current();
-  if (S.type === 'fade') return '../burns-sim/index.html?embed=1&test=' + encodeURIComponent(sc.id);
+  if (S.type === 'fade') return '../burns-sim/index.html?embed=1&test=' + encodeURIComponent(sc.id) + (PLAIN ? '&plain=1' : '');
   const lv = levelsOf(sc), sp = S.settings.speed || 1;
   // a LEVEL line between levels, each at the script's own speed (the levels' first and last speeds, in steps)
   const q = new URLSearchParams({ embed: '1', test: sc.id, cols: String(S.settings.cols || 2), bg: 'black', paceMode: 'lines',
-    lvCount: String(lv.length), lvFrom: String(lv[0].wpm), lvTo: String(lv[lv.length - 1].wpm), speed: String(Math.round(sp * 100)) });
+    lvCount: String(lv.length), lvFrom: String(lv[0].wpm), lvTo: String(lv[lv.length - 1].wpm), speed: String(Math.round(sp * 100)), ...(PLAIN ? { plain: '1' } : {}) });
   return '../eye-jump-sim/index.html?' + q;
 }
 const gameRoot = () => (S.type === 'eye' ? 'frame' : 'root');
