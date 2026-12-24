@@ -2,6 +2,62 @@
  {
   "group": "Your scripts",
   "note": "Written and pasted by David, word for word.",
+  "id": "david-story-dec24",
+  "name": "David's story dec24",
+  "description": "Handwritten by David 24 Dec 2026: slow reader to coach, the conference, the business, reading is food; last level flashes three words; secret word \"habit\".",
+  "bookName": null,
+  "secretCode": "habit",
+  "levels": [
+   {
+    "label": "LEVEL 1",
+    "wpm": 238,
+    "text": "I have a weird job. I help people master a fundamental life skill. Reading. I never planned to train reading. It is almost as if God struck me with lightning and gifted me this purpose. How did I become a reading and memory expert?",
+    "plain": "I have a weird job. I help people master a fundamental life skill. Reading. I never planned to train reading. It is almost as if God struck me with lightning and gifted me this purpose. How did I become a reading and memory expert?"
+   },
+   {
+    "label": "LEVEL 2",
+    "wpm": 300,
+    "text": "I was a very slow reader, but I believed I could change my brain to read fast like others. I noticed these fast readers always had better comprehension than me. So I studied the neuroscience of reading, trained myself, and read 70 books in one year. A lot of research and trial and error, but I figured something out.",
+    "plain": "I was a very slow reader, but I believed I could change my brain to read fast like others. I noticed these fast readers always had better comprehension than me. So I studied the neuroscience of reading, trained myself, and read 70 books in one year. A lot of research and trial and error, but I figured something out."
+   },
+   {
+    "label": "LEVEL 3",
+    "wpm": 350,
+    "text": "I was beyond excited and proud of myself that I went from 10 pages an hour to 65 to 100 pages an hour depending on the book. Because of my voracious appetite for knowledge, I broke into my dream industry coding video games at double my intended salary. But I knew I was meant for more.",
+    "plain": "I was beyond excited and proud of myself that I went from 10 pages an hour to 65 to 100 pages an hour depending on the book. Because of my voracious appetite for knowledge, I broke into my dream industry coding video games at double my intended salary. But I knew I was meant for more."
+   },
+   {
+    "label": "LEVEL 4",
+    "wpm": 400,
+    "text": "Then, I go to my first business conference across the country. I feel so small, but I am happy about this. I had never been around so many business owners, ambitious individuals, and entrepreneurs in my life. I realized so many CEOs and business owners struggle to read well and make the time to read. They had the problem I solved for myself! So I gave them advice. Then, free training, then, paid work. My business was born.",
+    "plain": "Then, I go to my first business conference across the country. I feel so small, but I am happy about this. I had never been around so many business owners, ambitious individuals, and entrepreneurs in my life. I realized so many CEOs and business owners struggle to read well and make the time to read. They had the problem I solved for myself! So I gave them advice. Then, free training, then, paid work. My business was born."
+   },
+   {
+    "label": "LEVEL 5",
+    "wpm": 450,
+    "text": "It has not been easy these last 4 years, but it has been very rewarding. Starting a business is a spiritual mirror. I was afraid of sales because I was afraid of rejection. So I read sales books to find the identity shifts of successful, moral, sales people. I had no marketing experience, so I read dozens of books on marketing, branding, and even more on buyer psychology.",
+    "plain": "It has not been easy these last 4 years, but it has been very rewarding. Starting a business is a spiritual mirror. I was afraid of sales because I was afraid of rejection. So I read sales books to find the identity shifts of successful, moral, sales people. I had no marketing experience, so I read dozens of books on marketing, branding, and even more on buyer psychology."
+   },
+   {
+    "label": "LEVEL 6",
+    "wpm": 500,
+    "text": "To read consistently requires faith and an abundant perspective on the world. To read consistently requires a humble student who says \"I must continue learning.\" Charlie Munger, a billionaire, once said you must never interrupt compounding for unnecessary reasons. Every page you read is an input that feeds your mind, your intellect, your soul. Reading is not a chore. Reading is food. If you are not starving to eat books every day, your lack of intellectual hunger is a huge red flag. Be worried. This last level will flash 3 words at a time.",
+    "plain": "To read consistently requires faith and an abundant perspective on the world. To read consistently requires a humble student who says \"I must continue learning.\" Charlie Munger, a billionaire, once said you must never interrupt compounding for unnecessary reasons. Every page you read is an input that feeds your mind, your intellect, your soul. Reading is not a chore. Reading is food. If you are not starving to eat books every day, your lack of intellectual hunger is a huge red flag. Be worried. This last level will flash 3 words at a time."
+   },
+   {
+    "label": "LEVEL 7",
+    "wpm": 550,
+    "text": "Name any issue you have with building a consistent reading habit, my app ReadMaxxing has solved it for $3 a month. You have low motivation to read? Try some reading exercises and games to show you just how smart you can become. Do you buy books and never read them? ReadMaxxing reminds you to read and log your pages in the app. Do you read slow? Do you have low reading comprehension? The training in ReadMaxxing solves this! Want a 7 day free trial to ReadMaxxing? Comment \"habit\" and I will send a link.",
+    "wordsPerFlash": 3,
+    "plain": "Name any issue you have with building a consistent reading habit, my app ReadMaxxing has solved it for $3 a month. You have low motivation to read? Try some reading exercises and games to show you just how smart you can become. Do you buy books and never read them? ReadMaxxing reminds you to read and log your pages in the app. Do you read slow? Do you have low reading comprehension? The training in ReadMaxxing solves this! Want a 7 day free trial to ReadMaxxing? Comment \"habit\" and I will send a link."
+   }
+  ],
+  "words": 493,
+  "seconds": 75
+ },
+ {
+  "group": "Your scripts",
+  "note": "Written and pasted by David, word for word.",
   "id": "david-eyes",
   "name": "Your eyes are not moving",
   "description": "Pasted 13 Dec 2026: eye movement costs working memory; levels 6+ are in the app; secret word \"eyes\".",
