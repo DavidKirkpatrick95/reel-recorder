@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Test Scripts</title>
+<meta name="claude:search" content="A phone-friendly library of every reading-speed test script written for the ReadMaxxing reels: posted tests, app tests, desire tests, game tests, book tests and book summaries. Search by title or by any words in a level, open a test to read its levels with their words-per-minute, and copy a whole script. Black page, red accents, monospaced headings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* The tool's own look: a black stage, the red of the progress bar, white words. One theme by choice. */
+    --bg: #000000;
+    --panel: #0b0b0b;
+    --line: #1f1f1f;
+    --ink: #f2f2f2;
+    --muted: #8a8a8a;
+    --accent: #ff2a2a;
+    --display: 'Space Mono', 'Menlo', monospace;
+    --body: 'Plus Jakarta Sans', 'Helvetica Neue', Arial, sans-serif;
+    /* Layout: one column, a sticky search bar, groups as plain headed runs of cards. */
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font-family: var(--body); font-size: 17px; line-height: 1.6; padding: 0 16px 80px; }
+  a { color: var(--accent); }
+  header { max-width: 720px; margin: 0 auto; padding: 28px 0 10px; }
+  h1 { font-family: var(--display); font-size: 15px; letter-spacing: .25em; font-weight: 700; margin: 0; text-wrap: balance; }
+  .sub { font-family: var(--display); font-size: 11px; letter-spacing: .12em; color: var(--muted); margin: 8px 0 0; }
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 12px 0 10px; max-width: 720px; margin: 0 auto; }
+  .search { display: flex; gap: 8px; }
+  .search input { flex: 1; min-width: 0; font: 16px var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+  .search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; font: 11px var(--display); letter-spacing: .1em; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+  .chip[aria-pressed="true"] { color: #000; background: var(--ink); border-color: var(--ink); }
+  .chip:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main { max-width: 720px; margin: 0 auto; }
+  .count { font-family: var(--display); font-size: 11px; letter-spacing: .12em; color: var(--muted); margin: 10px 0 0; }
+  h2 { font-family: var(--display); font-size: 11px; letter-spacing: .25em; color: var(--accent); margin: 34px 0 4px; font-weight: 700; }
+  .note { font-family: var(--display); font-size: 11px; color: var(--muted); margin: 0 0 12px; line-height: 1.6; }
+  details { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; margin: 0 0 10px; }
+  summary { list-style: none; cursor: pointer; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: start; }
+  summary::-webkit-details-marker { display: none; }
+  .name { font-weight: 600; font-size: 17px; line-height: 1.35; }
+  .meta { grid-column: 1 / -1; font-family: var(--display); font-size: 10px; letter-spacing: .12em; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; font-variant-numeric: tabular-nums; }
+  .meta b { color: var(--ink); font-weight: 400; }
+  .word { color: var(--accent); }
+  .open { font-family: var(--display); font-size: 10px; letter-spacing: .15em; color: var(--muted); padding-top: 4px; }
+  details[open] .open::after { content: 'HIDE'; } details:not([open]) .open::after { content: 'OPEN'; }
+  .body { padding: 0 16px 16px; }
+  .desc { font-size: 15px; color: var(--muted); margin: 0 0 12px; }
+  .level { border-top: 1px solid var(--line); padding: 12px 0; }
+  .lv { font-family: var(--display); font-size: 10px; letter-spacing: .15em; color: var(--muted); display: flex; gap: 12px; align-items: baseline; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .lv b { color: var(--accent); font-size: 14px; font-weight: 700; }
+  .text { margin: 0; font-size: 19px; line-height: 1.75; }
+  .text mark { background: var(--accent); color: #000; padding: 0 4px; border-radius: 3px; }
+  .actions { display: flex; gap: 8px; padding-top: 12px; align-items: center; }
+  button.copy { font: 11px var(--display); letter-spacing: .15em; color: var(--ink); background: transparent; border: 1px solid var(--accent); border-radius: 6px; padding: 10px 16px; cursor: pointer; }
+  button.copy[data-done="1"] { background: var(--accent); color: #000; }
+  .top { display: flex; gap: 10px; align-items: center; }
+  button.copy.quick { padding: 7px 12px; font-size: 10px; }
+  .plainlink { font: 11px var(--display); letter-spacing: .15em; color: var(--muted); }
+  .status { font-family: var(--display); font-size: 10px; color: var(--muted); letter-spacing: .1em; }
+  .empty { font-family: var(--display); font-size: 12px; color: var(--muted); padding: 40px 0; text-align: center; }
+  @media (prefers-reduced-motion: no-preference) { details .body { animation: in .15s ease-out; } @keyframes in { from { opacity: .4; } to { opacity: 1; } } }
+</style>
+</head>
+<body>
+<header>
+  <h1>READING TEST SCRIPTS</h1>
+  <p class="sub" id="sub">LOADING…</p>
+</header>
+<div class="bar">
+  <div class="search"><input id="q" type="search" placeholder="Search a title or any words in a level" aria-label="Search scripts" autocomplete="off"></div>
+  <div class="chips" id="chips" role="group" aria-label="Groups"></div>
+</div>
+<main>
+  <p class="count" id="count"></p>
+  <div id="list"></div>
+</main>
+<script>
+(function () {
+  var TESTS = [], GROUPS = [], group = 'all', q = '';
+  var $ = function (id) { return document.getElementById(id); };
+  try { group = localStorage.getItem('tl-group') || 'all'; q = localStorage.getItem('tl-q') || ''; } catch (e) {}
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var mmss = function (s) { return Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0'); };
+  var lab = function (x) { x = String(x).toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
+  var plain = function (t) { return t.levels.map(function (l) { return lab(l.label) + ' ' + l.wpm + ' wpm\n' + l.text; }).join('\n\n'); };
+  function mark(text, code) {
+    var h = esc(text);
+    if (code) { var re = new RegExp('"(' + esc(code).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')"', 'g'); h = h.replace(re, '<mark>"$1"</mark>'); }
+    return h;
+  }
+  function card(t, open) {
+    return '<details data-id="' + esc(t.id) + '"' + (open ? ' open' : '') + '><summary>' +
+      '<span class="name">' + esc(t.name) + '</span><span class="top"><button class="copy quick" type="button" data-copy="' + esc(t.id) + '">COPY</button><span class="open"></span></span>' +
+      '<span class="meta"><span><b>' + t.levels.length + '</b> LEVELS</span><span>~<b>' + mmss(t.seconds) + '</b></span><span><b>' + t.words + '</b> WORDS</span>' +
+      (t.secretCode ? '<span>WORD <span class="word">"' + esc(t.secretCode) + '"</span></span>' : '') +
+      (t.bookName ? '<span>BOOK <b>' + esc(t.bookName) + '</b></span>' : '') + '</span></summary>' +
+      '<div class="body">' + (t.description ? '<p class="desc">' + esc(t.description) + '</p>' : '') +
+      t.levels.map(function (l) { return '<div class="level"><div class="lv"><span>' + esc(l.label) + '</span><b>' + l.wpm + '</b><span>WPM</span><span>' + l.text.split(/\s+/).filter(Boolean).length + ' words · ' + (l.wpm ? (l.text.split(/\s+/).filter(Boolean).length / l.wpm * 60).toFixed(1) : '?') + 's</span></div><p class="text">' + mark(l.text, t.secretCode) + '</p></div>'; }).join('') +
+      '<div class="actions"><button class="copy" type="button" data-copy="' + esc(t.id) + '">COPY SCRIPT</button><a class="plainlink" href="copy.html?id=' + encodeURIComponent(t.id) + '" target="_blank">PLAIN TEXT LINK</a><span class="status"></span></div></div></details>';
+  }
+  function render() {
+    var needle = q.trim().toLowerCase();
+    var shown = TESTS.filter(function (t) {
+      if (group !== 'all' && t.group !== group) return false;
+      if (!needle) return true;
+      return (t.name + ' ' + t.description + ' ' + (t.secretCode || '') + ' ' + t.levels.map(function (l) { return l.text; }).join(' ')).toLowerCase().indexOf(needle) !== -1;
+    });
+    $('count').textContent = shown.length + ' OF ' + TESTS.length + ' SCRIPTS' + (needle ? ' MATCH “' + q.trim().toUpperCase() + '”' : '');
+    var html = '', last = null, first = !needle && group === 'all';
+    shown.forEach(function (t, i) {
+      if (t.group !== last) { last = t.group; html += '<h2>' + esc(t.group.toUpperCase()) + '</h2><p class="note">' + esc(t.note) + '</p>'; }
+      html += card(t, (first && i === 0) || (!!needle && shown.length <= 3));
+    });
+    $('list').innerHTML = html || '<p class="empty">NOTHING MATCHES. TRY FEWER WORDS.</p>';
+  }
+  function chips() {
+    var all = [{ id: 'all', label: 'ALL' }].concat(GROUPS.map(function (g) { return { id: g, label: g.toUpperCase() }; }));
+    $('chips').innerHTML = all.map(function (c) { return '<button class="chip" type="button" data-group="' + esc(c.id) + '" aria-pressed="' + (group === c.id) + '">' + esc(c.label) + '</button>'; }).join('');
+  }
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-group]'); if (!b) return;
+    group = b.getAttribute('data-group'); try { localStorage.setItem('tl-group', group); } catch (err) {}
+    chips(); render(); window.scrollTo(0, 0);
+  });
+  $('q').value = q;
+  $('q').addEventListener('input', function () { q = this.value; try { localStorage.setItem('tl-q', q); } catch (err) {} render(); });
+  $('list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var t = TESTS.filter(function (x) { return x.id === b.getAttribute('data-copy'); })[0]; if (!t) return;
+    var status = b.parentNode.querySelector('.status') || { textContent: '' };
+    var text = plain(t);
+    var label = b.textContent;
+    var done = function () { b.setAttribute('data-done', '1'); b.textContent = 'COPIED'; status.textContent = ''; setTimeout(function () { b.removeAttribute('data-done'); b.textContent = label; }, 1600); };
+    var fail = function () { window.open('copy.html?id=' + encodeURIComponent(t.id), '_blank'); };
+    try { navigator.clipboard.writeText(text).then(done, fail); } catch (err) { fail(); }
+  });
+  fetch('tests.json').then(function (r) { return r.json(); }).then(function (rows) {
+    TESTS = rows; GROUPS = []; rows.forEach(function (t) { if (GROUPS.indexOf(t.group) === -1) GROUPS.push(t.group); });
+    if (GROUPS.indexOf(group) === -1) group = 'all';
+    $('sub').textContent = TESTS.length + ' SCRIPTS · ' + GROUPS.length + ' GROUPS · TAP ONE TO READ IT';
+    chips(); render();
+  }).catch(function () { $('sub').textContent = 'THE SCRIPT DATA DID NOT LOAD. RELOAD THE PAGE.'; });
+})();
+</script>
+</body>
+</html>

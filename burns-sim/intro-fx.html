@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read Before It Burns · intro looks</title>
+<style>
+  :root { --ui: Inter, -apple-system, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f2ee; color: #1c1a17; font-family: var(--ui); }
+  header { padding: 18px 24px 6px; }
+  h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 0; color: #5d574e; font-size: 14px; max-width: 900px; line-height: 1.45; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; padding: 16px 24px 28px; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  .opt { display: flex; flex-direction: column; gap: 8px; }
+  .phone { position: relative; width: 100%; aspect-ratio: 440 / 782; background: #000; outline: 1px solid #c8c8c8; overflow: hidden; }
+  .phone iframe { position: absolute; left: 0; top: 0; width: 440px; height: 782px; border: 0; transform-origin: 0 0; }
+  .opt h2 { margin: 0; font-size: 15px; }
+  .opt p { margin: 0; font-size: 13px; color: #5d574e; line-height: 1.4; min-height: 36px; }
+  .opt button { font: 600 14px var(--ui); padding: 9px 12px; border-radius: 8px; border: 1px solid #1c1a17; background: #fff; cursor: pointer; }
+  .opt button[aria-pressed="true"] { background: #1c1a17; color: #fff; }
+  #status { font-size: 13px; color: #2f6b2f; min-height: 18px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Intro looks: pick one</h1>
+  <p>Each phone plays the real intro on a loop: the hook, then the 3 · 2 · 1 with the blurred text cooling from red-hot to white, then 6½ seconds of reading, so you can see the fill fade down slowly once reading starts. Tap <b>Use this one</b> to save it to the builder (reload the builder tab after).</p>
+  <div id="status" role="status"></div>
+</header>
+<div class="grid" id="grid"></div>
+<script>
+  var OPTS = [
+    { id: 1, name: '1 · Ember rise + flying wisp', note: 'Embers drift up from a warm glow. A blue wisp sways under “YOU READ?”, then glides slowly to the 0% mark during the 3 · 2 · 1.' },
+    { id: 2, name: '2 · Smoke + blinking beacon', note: 'Slow smoke and a few embers. A blue beacon blinks on the 0% mark the whole intro.' },
+    { id: 3, name: '3 · Ash stars + comet', note: 'Ash twinkles like stars. A blue comet with a sparkling trail sways under “YOU READ?”, then glides slowly to 0% during the 3 · 2 · 1.' },
+    { id: 4, name: '4 · Coal bed + blinking beacon', note: 'Live coals breathe along the bottom, sparks rise. A blue beacon blinks on 0%.' }
+  ];
+  var grid = document.getElementById('grid'), status = document.getElementById('status'), current = null;
+  grid.innerHTML = OPTS.map(function (o) {
+    return '<div class="opt"><div class="phone"><iframe src="index.html?preview=' + o.id + '" title="' + o.name + '" loading="eager"></iframe></div><h2>' + o.name + '</h2><p>' + o.note + '</p><button type="button" data-id="' + o.id + '">Use this one</button></div>';
+  }).join('');
+  function fit() { grid.querySelectorAll('.phone').forEach(function (ph) { ph.firstChild.style.transform = 'scale(' + (ph.clientWidth / 440) + ')'; }); }
+  window.addEventListener('resize', fit); fit();
+  function mark() { grid.querySelectorAll('button[data-id]').forEach(function (b) { var on = +b.getAttribute('data-id') === current; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'In use ✓' : 'Use this one'; }); }
+  fetch('/api/local-burns-sim').then(function (r) { return r.json(); }).then(function (s) { current = s.introFx === undefined ? 1 : s.introFx; mark(); }).catch(function () {});
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-id]'); if (!b) return; var id = +b.getAttribute('data-id');
+    status.textContent = 'Saving…';
+    fetch('/api/local-burns-sim').then(function (r) { return r.json(); }).then(function (s) {
+      s.introFx = id;
+      return fetch('/api/local-burns-sim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) });
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      try { var ls = JSON.parse(localStorage.getItem('burns-sim-3') || '{}'); ls.introFx = id; localStorage.setItem('burns-sim-3', JSON.stringify(ls)); } catch (err) {}
+      current = id; mark(); status.textContent = 'Saved: look ' + id + ' is now the builder’s intro. Reload the builder tab to see it there.';
+    }).catch(function () { status.textContent = 'Could not reach the Mac to save. Pick it in the builder instead (INTRO LOOK row).'; });
+  });
+</script>
+</body>
+</html>

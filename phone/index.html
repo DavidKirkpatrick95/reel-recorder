@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Speed Test Recorder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anton&family=Montserrat:wght@800&family=Oswald:wght@400&family=Rajdhani:wght@600&family=Special+Elite&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 1. PICK THE TEST -->
+  <section class="screen on" id="s-type">
+    <div class="hdr"><div class="ttl"><b>Speed Test Recorder</b><small>Step 1 of 4 · pick a test</small></div><div class="steps"><i class="ok"></i><i></i><i></i><i></i></div></div>
+    <div class="scroll">
+      <div class="hero"><h1>What are we<br><span>filming</span> today?</h1><p>Pick a test. The next screens fill in the best settings for it.</p></div>
+      <div class="lasttake" id="lastTake" hidden></div>
+      <div class="types" id="types"><p class="loading">Loading scripts…</p></div>
+      <div class="secondary" id="secureNote" hidden></div>
+    </div>
+  </section>
+
+  <!-- 2. PICK THE SCRIPT -->
+  <section class="screen" id="s-script">
+    <div class="hdr"><button class="back" data-back aria-label="Back">‹</button><div class="ttl"><b id="scriptTitle">Pick the script</b><small>Step 2 of 4 · read it, then approve</small></div><div class="steps"><i class="ok"></i><i class="ok"></i><i></i><i></i></div></div>
+    <div class="scroll" id="scriptScroll">
+      <div class="picker" id="picker"></div>
+      <div class="read" id="readArea"></div>
+    </div>
+    <div class="foot"><div class="meta" id="approveMeta"></div><button class="btn" id="approve">Approve script <span aria-hidden="true">→</span></button></div>
+  </section>
+
+  <!-- 3. LOOK -->
+  <section class="screen" id="s-look">
+    <div class="hdr"><button class="back" data-back aria-label="Back">‹</button><div class="ttl"><b>How it looks</b><small>Step 3 of 4 · already set for this test</small></div><div class="steps"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i></i></div></div>
+    <div class="scroll"><div class="lookwrap">
+      <div class="prevbox"><canvas class="prevstage" id="prevCanvas" width="1080" height="1920"></canvas><div class="why" id="why"></div></div>
+      <div id="settings"></div>
+    </div></div>
+    <div class="foot"><button class="btn" id="toCamera">Open camera <span aria-hidden="true">→</span></button></div>
+  </section>
+
+  <!-- 4. RECORD -->
+  <section class="screen" id="rec">
+    <div class="stagewrap" id="stageWrap">
+      <div class="stagefit" id="stageFit">
+        <canvas id="stage" width="1080" height="1920"></canvas>
+        <div class="grab" id="grab"><div class="handle" id="handle"></div></div>
+        <div class="camwarn" id="camWarn" hidden></div>
+      </div>
+    </div>
+    <div class="rtop"><button class="back" id="recBack" aria-label="Back">‹</button><div class="info" id="recInfo"></div><div class="recpill"><i></i><span id="recTime">0:00</span></div></div>
+    <div class="hint" id="hint">Drag the box anywhere · pinch or pull the red corner to resize</div>
+    <div class="count" id="count"><b id="countN">3</b><small>GET READY</small></div>
+    <div class="rbot">
+      <button class="side" id="cdToggle" aria-pressed="true">3 s<br>ready</button>
+      <button class="recbtn" id="recBtn" aria-label="Record"><i></i></button>
+      <button class="side" id="flip">Flip<br>camera</button>
+    </div>
+  </section>
+
+  <!-- 5. DONE -->
+  <section class="screen" id="s-done">
+    <div class="hdr"><div class="ttl"><b>Recorded</b><small>Done · check it, then save</small></div><div class="steps"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i></div></div>
+    <div class="scroll"><div class="done">
+      <video id="doneVideo" class="thumbvid" playsinline controls></video>
+      <p id="doneMeta"></p>
+      <div class="grid">
+        <button class="btn" id="saveBtn">Save to Photos</button>
+        <a class="btn ghost" id="downloadLink" download>Download file</a>
+        <button class="btn ghost" id="again">Record again</button>
+        <button class="btn ghost" id="newTest">New test</button>
+      </div>
+    </div></div>
+  </section>
+
+  <div class="saveprompt" id="savePrompt" hidden>
+    <div class="spcard"><b>Your video is ready</b><p>The test ended, so the recording stopped by itself. Save it now so you keep it.</p>
+      <button class="btn" id="spSave">Save to Photos</button><button class="btn ghost" id="spLater">Later</button></div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<script src="gamepaint.js"></script>
+<script src="cutout.js"></script>
+<script src="phone.js"></script>
+</body>
+</html>

@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eye Jump Advanced · 9:16 reel builder</title>
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 400; src: url(fonts/Inter_400Regular.ttf); }
+  @font-face { font-family: 'Inter'; font-weight: 500; src: url(fonts/Inter_500Medium.ttf); }
+  @font-face { font-family: 'Inter'; font-weight: 600; src: url(fonts/Inter_600SemiBold.ttf); }
+  @font-face { font-family: 'Inter'; font-weight: 700; src: url(fonts/Inter_700Bold.ttf); }
+  @font-face { font-family: 'Instrument Serif'; font-weight: 400; src: url(fonts/InstrumentSerif_400Regular.ttf); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 500; src: url(fonts/JetBrainsMono_500Medium.ttf); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 700; src: url(fonts/JetBrainsMono_700Bold.ttf); }
+  :root {
+    --ink: #11161a; --paper: #efe6d0; --band: #e3d6b8; --inkRead: #857a62; --inkSoft: #5b5546;
+    --gold: #d9a441; --teal: #15424a; --ivory: #efe6d0; --woodDeep: #03090b; --wood: #0c1e21;
+    --onStage: #f5f5f7; --ctl: rgba(10, 7, 16, 0.86); --ctlRing: rgba(255, 255, 255, 0.55);
+    --panel: #0f1719; --line: #24363a; --muted: #8fa3a6; --cream: #efe6d0;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #060b0c; color: var(--cream); font-family: Inter, -apple-system, sans-serif; font-size: 14px; }
+  body { display: flex; height: 100vh; overflow: hidden; }
+  #view { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+  #frameBox { position: relative; overflow: hidden; outline: 1px solid #2b3d40; }
+  #frame { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; background: #000; overflow: hidden; }
+  #top { position: absolute; left: 0; top: 0; width: 1080px; height: 960px; overflow: hidden; background: var(--wood); }
+  #bottom { position: absolute; left: 0; top: 960px; width: 1080px; height: 960px; overflow: hidden; background: #00b140; }
+  #bottom.black { background: #000; }
+  #bottom video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+  #bottom video.keysrc { width: 4px; height: 4px; opacity: 0; }
+  #sceneCv { position: absolute; left: 0; top: 0; width: 1080px; height: 960px; touch-action: none; }
+  #sceneCv.drag { cursor: grabbing; }
+  .scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .scenes button { background: #13201f; color: var(--cream); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font: 600 12px Inter; cursor: pointer; text-align: left; }
+  .scenes button[aria-pressed=true] { background: rgba(217,164,65,.18); border-color: var(--gold); color: #f3d79c; }
+  .sublbl { font: 600 11px/1.2 Inter; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 10px 0 4px; }
+  #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  #fx { position: absolute; left: 0; top: 0; }
+
+  /* top row: Back pill, heading, ? and gear (stage-control.tsx) */
+  .toprow { position: absolute; display: flex; align-items: center; gap: 8px; }
+  .pill { height: 36px; padding: 0 14px; border-radius: 18px; background: var(--ctl); border: 1px solid var(--ctlRing); display: flex; align-items: center; gap: 5px; box-shadow: 0 2px 6px rgba(0,0,0,.35); color: var(--onStage); font: 600 13px/1 Inter; white-space: nowrap; }
+  .disc { width: 36px; height: 36px; border-radius: 18px; background: var(--ctl); border: 1px solid var(--ctlRing); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.35); color: var(--onStage); font: 600 16px/1 Inter; flex-shrink: 0; }
+  .heading { flex: 1; min-width: 0; font: 500 13px/1.3 Inter; color: var(--ivory); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 6px var(--woodDeep); }
+
+  /* the paper sheet (eye-jump-advanced-sheet.tsx) */
+  .sheetShadow { position: absolute; border-radius: 4px; background: rgba(3, 9, 11, 0.7); }
+  .sheet { position: absolute; border-radius: 3px; border: 2px solid var(--ink); background: var(--paper); overflow: hidden; display: flex; flex-direction: column; }
+  .lh { height: 30px; background: var(--band); flex-shrink: 0; display: flex; flex-direction: column; }
+  .lh .rowx { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; }
+  .lh .say { font: 600 13px/1 Inter; color: var(--ink); white-space: nowrap; }
+  .lh .timer { flex: 0 0 auto; min-width: 44px; text-align: right; font: 700 15px/20px 'JetBrains Mono'; color: var(--ink); font-variant-numeric: tabular-nums; }
+  /* the time-left bar (David, Dec 11): fills as the test runs, the timer beside it counts down */
+  .lh .bar { flex: 1; height: 10px; border-radius: 5px; background: rgba(17, 22, 26, 0.14); overflow: hidden; }
+  .lh .barFill { height: 100%; width: 0; border-radius: 5px; background: var(--teal); }
+  .lh .track { height: 4px; background: rgba(17, 22, 26, 0.14); }
+  .lh .fill { height: 4px; width: 0; background: var(--teal); }
+  .lh .rule { height: 1.5px; background: var(--ink); }
+  .window { position: relative; flex: 1; overflow: hidden; }
+  .content { position: absolute; left: 0; top: 0; right: 0; will-change: transform; }
+  .grid { position: absolute; }
+  .cell { position: absolute; padding: 2px 0; display: flex; }
+  .box { position: relative; max-width: 100%; margin-bottom: 4px; }
+  .slab { position: absolute; left: 0; right: 0; top: 4px; bottom: -4px; border-radius: 6px; background: var(--ink); display: none; }
+  .face { position: relative; border-radius: 6px; border: 1.5px solid transparent; padding: 4.5px 9.5px; }
+  .txt { font-family: Inter; font-weight: 500; white-space: nowrap; overflow: hidden; color: var(--ink); }
+  .cell.read .txt { color: var(--inkRead); }
+  .cell.on .slab { display: block; }
+  .cell.on .face { background: var(--gold); border-color: var(--ink); }
+  .cell.on .txt { color: var(--ink); }
+  /* level lines: a rule across the sheet with LEVEL X · N WPM, between one level's rows and the next */
+  .lvline { position: absolute; left: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .lvline::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--ink); opacity: .35; }
+  .lvline span { position: relative; font-family: Inter; font-weight: 800; letter-spacing: .08em; color: var(--ink); background: var(--paper, #efe6d0); border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 12px; white-space: nowrap; transform-origin: center; }
+  .trail { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .hold { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 28px; }
+  .hold .big { margin-top: 12px; font: 400 22px/28px 'Instrument Serif'; color: var(--ink); text-align: center; }
+  .hold .small { margin-top: 4px; font: 400 13px/18px Inter; color: var(--inkSoft); text-align: center; }
+  /* the intro (intro.js): blur every chunk but the first, and a canvas over the whole frame */
+  .grid.blurring .cell { filter: blur(var(--introBlur, 0px)); }
+  .grid.blurring.keepFirst .cell:first-child { filter: none; }
+  #introFx { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; pointer-events: none; z-index: 50; }
+
+  /* builder panel */
+  #panel { width: 360px; flex-shrink: 0; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding: 14px 16px 40px; }
+  body.clean #panel { display: none; }
+  body.clean #frameBox { outline: none; }
+  body.rec #view { display: block; }
+  body.rec #frameBox { position: absolute; left: 0; top: 0; }
+  #panel h1 { font: 400 26px/1.1 'Instrument Serif'; margin: 0 0 2px; color: var(--cream); }
+  #panel .sub { color: var(--muted); font-size: 12px; line-height: 1.45; margin-bottom: 10px; }
+  .grp { border-top: 1px solid var(--line); padding: 10px 0; }
+  .grp > label, .lbl { display: block; font: 600 11px/1.2 Inter; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  input[type=text], input[type=search], input[type=number], select { width: 100%; background: #08100f; color: var(--cream); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: 13px Inter; }
+  select[size] { height: 190px; padding: 4px; }
+  optgroup { color: var(--gold); font-style: normal; }
+  option { color: var(--cream); padding: 2px 4px; }
+  input[type=range] { width: 100%; accent-color: var(--gold); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  .seg { display: flex; gap: 6px; }
+  .seg button, .btn { flex: 1; background: #13201f; color: var(--cream); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font: 600 13px Inter; cursor: pointer; }
+  .seg button[aria-pressed=true] { background: rgba(217,164,65,.18); border-color: var(--gold); color: #f3d79c; }
+  .btn.gold { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .val { color: #f3d79c; font: 600 12px 'JetBrains Mono'; min-width: 64px; text-align: right; flex: 0 0 auto; }
+  .note { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 6px; }
+  .grp > label.check { text-transform: none; letter-spacing: 0; font: 400 13px/1.35 Inter; color: var(--cream); margin: 4px 0; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  #status { margin-top: 8px; font-size: 12px; color: #f3d79c; line-height: 1.4; min-height: 1em; }
+  #scrub { margin-top: 6px; }
+</style>
+</head>
+<body>
+<div id="view">
+  <div id="frameBox">
+    <div id="frame">
+      <div id="top">
+        <div id="stage">
+          <canvas id="fx"></canvas>
+          <div class="toprow" id="toprow">
+            <div class="pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5f5f7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Back</div>
+            <div class="heading" id="heading"></div>
+            <div class="disc">?</div>
+            <div class="disc"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f5f5f7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></div>
+          </div>
+          <div class="sheetShadow" id="sheetShadow"></div>
+          <div class="sheet" id="sheet">
+            <div class="lh">
+              <div class="rowx">
+                <div class="bar" title="time left in the test"><div class="barFill" id="barFill"></div></div>
+                <div class="timer" id="timer">0.0s</div>
+              </div>
+                            <div class="rule"></div>
+            </div>
+            <div class="window" id="window">
+              <div class="hold" id="hold">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#15424a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                <div class="big">Tap anywhere to start</div>
+                <div class="small">The timer starts on that tap.</div>
+              </div>
+              <div class="content" id="content">
+                <div class="grid" id="grid"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="bottom"><video id="faceVid" playsinline preload="auto" hidden></video><canvas id="sceneCv" width="1080" height="960" hidden></canvas></div>
+      <canvas id="introFx" width="1080" height="1920"></canvas>
+    </div>
+  </div>
+</div>
+
+<aside id="panel">
+  <h1>Eye Jump Advanced</h1>
+  <div class="sub">The ReadMaxxing game, top half of a 9:16 Instagram reel. Your face goes in the bottom half. The whole test runs as one passage, no levels. Keys: Space play/pause, R restart, H hide controls, F full screen.</div>
+
+  <div class="grp">
+    <label for="hookSec">Hook time ("Can you pass this reading test?")</label>
+    <div class="row"><input type="range" id="hookSec" min="0.3" max="3" step="0.1"><span class="val" id="hookSecVal"></span></div>
+    <label for="demoSec" style="margin-top:8px">"Jump your eyes from left to right" time</label>
+    <div class="row"><input type="range" id="demoSec" min="0.3" max="4" step="0.05"><span class="val" id="demoSecVal"></span></div>
+    <label for="hopSec" style="margin-top:8px">Ball jump speed (time per jump)</label>
+    <div class="row"><input type="range" id="hopSec" min="0.08" max="0.8" step="0.01"><span class="val" id="hopSecVal"></span></div>
+    <label for="goSec" style="margin-top:8px">Arrow + GO time</label>
+    <div class="row"><input type="range" id="goSec" min="0.1" max="2" step="0.05"><span class="val" id="goSecVal"></span></div>
+    <label for="introBold" style="margin-top:8px">Intro text boldness</label>
+    <div class="row"><input type="range" id="introBold" min="0" max="5" step="0.5"><span class="val" id="introBoldVal"></span></div>
+  </div>
+
+  <div class="grp">
+    <label for="search">Reading test</label>
+    <input type="search" id="search" placeholder="Search 250 tests…">
+    <select id="testSel" size="9" style="margin-top:6px"></select>
+    <div class="note" id="testInfo"></div>
+    <details id="scriptBox" open style="margin-top:8px">
+      <summary style="cursor:pointer;color:#f3d79c;font:600 12px Inter">Script</summary>
+      <div id="scriptText" style="max-height:360px;overflow:auto;margin-top:6px;padding:8px 10px;background:#08100f;border:1px solid var(--line);border-radius:8px"></div>
+    </details>
+  </div>
+
+  <div class="grp">
+    <span class="lbl">Columns</span>
+    <div class="seg" id="colsSeg"><button data-v="2">2 · Beginner</button><button data-v="3">3</button><button data-v="4">4</button></div>
+  </div>
+
+  <div class="grp">
+    <label for="paceMode">Pace</label>
+    <select id="paceMode">
+      <option value="avg">The test's own speed, one steady pace</option>
+      <option value="fixed">One pace I set</option>
+      <option value="levels">Each level's speed (no level cards)</option>
+      <option value="lines">Levels with a LEVEL line between them</option>
+    </select>
+    <div class="row" style="margin-top:8px"><input type="range" id="wpm" min="100" max="1200" step="10"><span class="val" id="wpmVal"></span></div>
+    <div class="row" id="lvRow"><span class="lbl" style="margin:0">Levels</span><input type="number" id="lvCount" min="2" max="20" step="1" style="width:52px"><span class="lbl" style="margin:0">from</span><input type="number" id="lvFrom" min="100" max="2000" step="10" style="width:64px"><span class="lbl" style="margin:0">to</span><input type="number" id="lvTo" min="100" max="2000" step="10" style="width:64px"><span class="val">wpm</span></div>
+    <div class="row"><span class="lbl" style="margin:0">Speed boost</span><input type="range" id="speed" min="50" max="250" step="5"><span class="val" id="speedVal"></span></div>
+    <div class="note" id="paceNote"></div>
+    <div class="row" style="margin-top:6px"><span class="lbl" style="margin:0">Start card</span><input type="range" id="leadIn" min="0" max="6" step="0.5"><span class="val" id="leadInVal"></span></div>
+    <div class="row"><span class="lbl" style="margin:0">End hold</span><input type="range" id="endHold" min="0" max="8" step="0.5"><span class="val" id="endHoldVal"></span></div>
+  </div>
+
+  <div class="grp">
+    <span class="lbl">Intro</span>
+    <label class="check"><input type="checkbox" id="intro"> Intro: "Jump your eyes" headline, a demo of the jump, LOOK HERE arrows, then 3 · 2 · 1 · GO</label>
+    <div class="row"><span style="flex:0 0 64px">Length</span><input type="range" id="introSec" min="3" max="12" step="0.5"><span class="val" id="introSecVal"></span></div>
+    <div class="row" style="margin:6px 0"><span style="flex:0 0 64px">Look</span><select id="introStyle"><option value="0">Bold (first version)</option></select></div>
+    <div class="note" style="margin-top:0">Compare them side by side: <a href="intro-picker.html" target="_blank" style="color:#f3d79c">intro picker</a></div>
+    <label class="check"><input type="checkbox" id="introSound"> Countdown sound (tick on 3 · 2 · 1, whoosh on GO)</label>
+    <div class="note">The last 3 s are the countdown; the rest is the headline then the demo. With the intro on, it replaces the start card.</div>
+  </div>
+
+  <div class="grp">
+    <span class="lbl">Look</span>
+    <div class="row"><span style="flex:0 0 64px">Zoom</span><input type="range" id="zoom" min="1" max="3" step="0.05"><span class="val" id="zoomVal"></span></div>
+    <div class="row"><span style="flex:0 0 64px">Text</span><input type="range" id="font" min="13" max="26" step="0.5"><span class="val" id="fontVal"></span></div>
+    <div class="row"><span style="flex:0 0 64px">Side gap</span><input type="range" id="safeSide" min="0" max="160" step="2"><span class="val" id="safeSideVal"></span></div>
+    <div class="row"><span style="flex:0 0 64px">Top gap</span><input type="range" id="safeTop" min="0" max="300" step="2"><span class="val" id="safeTopVal"></span></div>
+    <div class="note" style="margin-top:0">Instagram safe margins in frame px: keep the text off the edges and below the followers' top overlay (back arrow, Reels header).</div>
+    <label class="check"><input type="checkbox" id="topBar"> App top bar (Back, title, ?, settings)</label>
+    <label class="check"><input type="checkbox" id="sound"> Streak sound every 10th jump (as in the app)</label>
+    <input type="text" id="title" placeholder="Title in the top bar" style="margin-top:4px">
+  </div>
+
+  <div class="grp">
+    <span class="lbl">Bottom half (your face)</span>
+    <div class="seg" id="bgSeg"><button data-v="green">Green</button><button data-v="black">Black</button><button data-v="video">My recording</button></div>
+    <div class="sublbl">Scenes that sell ReadMaxxing</div>
+    <div class="row" style="margin-bottom:6px"><button class="btn" id="cycleBtn" style="flex:1">🔁 All scenes in turn, you stay put</button><input type="number" id="cycleSec" min="1" max="20" step="0.5" style="flex:0 0 64px"><span class="val" style="min-width:0">s</span></div>
+    <div class="scenes" id="sceneGrid"></div>
+    <div class="seg" style="margin-top:6px"><button id="scenePrev">◀ Previous</button><button id="sceneNext">Next ▶</button></div>
+    <div class="note" id="sceneNote"></div>
+    <div id="faceBox" hidden>
+      <input type="file" id="faceFile" accept="video/*" style="margin-top:8px;width:100%">
+      <div class="note" id="faceName"></div>
+      <div class="row" style="margin-top:6px"><span style="flex:0 0 64px">Offset</span><input type="number" id="faceOff" step="0.05"><span class="val">s</span></div>
+      <div class="seg" style="margin-top:6px"><button data-n="-1">−1</button><button data-n="-0.1">−0.1</button><button data-n="-0.033">−1f</button><button data-n="0.033">+1f</button><button data-n="0.1">+0.1</button><button data-n="1">+1</button></div>
+      <div class="note">Offset = the second of your recording that plays at 0:00 of the video. Raise it if your eyes jump late, lower it if they jump early.</div>
+      <div id="rawBox">
+      <div class="row" style="margin-top:6px"><span style="flex:0 0 64px">Up/down</span><input type="range" id="faceY" min="0" max="100" step="1"><span class="val" id="faceYVal"></span></div>
+      <div class="row"><span style="flex:0 0 64px">Scale</span><input type="range" id="faceZoom" min="1" max="2.5" step="0.05"><span class="val" id="faceZoomVal"></span></div>
+      </div>
+      <label class="check"><input type="checkbox" id="faceMirror"> Mirror</label>
+      <div id="headBox">
+        <div class="sublbl">Your floating head</div>
+        <div class="note" style="margin-top:0">Drag yourself on the preview; scroll on it to grow or shrink.</div>
+        <div class="row"><span style="flex:0 0 64px">Size</span><input type="range" id="hSize" min="0.12" max="1.1" step="0.01"><span class="val" id="hSizeVal"></span></div>
+        <div class="row"><span style="flex:0 0 64px">Across</span><input type="range" id="hX" min="0" max="1" step="0.005"><span class="val" id="hXVal"></span></div>
+        <div class="row"><span style="flex:0 0 64px">Down</span><input type="range" id="hY" min="0.15" max="1.3" step="0.005"><span class="val" id="hYVal"></span></div>
+        <div class="row"><span style="flex:0 0 64px">Body</span><input type="range" id="hBody" min="0.4" max="2.5" step="0.05"><span class="val" id="hBodyVal"></span></div>
+        <button class="btn" id="hReset" style="width:100%;margin-top:4px">Reset to this scene's spot</button>
+        <div class="sublbl">Trim your clip to head and shoulders</div>
+        <div class="row"><span style="flex:0 0 64px">Sides</span><input type="range" id="trSide" min="0" max="0.45" step="0.005"><span class="val" id="trSideVal"></span></div>
+        <div class="row"><span style="flex:0 0 64px">Top</span><input type="range" id="trTop" min="0" max="0.5" step="0.005"><span class="val" id="trTopVal"></span></div>
+        <div class="row"><span style="flex:0 0 64px">Bottom</span><input type="range" id="trBottom" min="0" max="0.8" step="0.005"><span class="val" id="trBottomVal"></span></div>
+        <div class="note">Cut the bottom just under your shoulders: the scene's body starts there.</div>
+        <div class="sublbl">Green screen key</div>
+        <div class="row"><span style="flex:0 0 64px">Colour</span><input type="color" id="kColor" style="flex:0 0 60px;height:30px;background:none;border:0"><span class="note" style="margin:0">the green behind you</span></div>
+        <div class="row"><span style="flex:0 0 64px">Amount</span><input type="range" id="kSim" min="0.02" max="0.4" step="0.005"><span class="val" id="kSimVal"></span></div>
+        <div class="row"><span style="flex:0 0 64px">Soft edge</span><input type="range" id="kBlend" min="0" max="0.3" step="0.005"><span class="val" id="kBlendVal"></span></div>
+        <label class="check"><input type="checkbox" id="kSpill"> Remove green spill on skin and hair</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="grp">
+    <span class="lbl">Play</span>
+    <div class="seg"><button id="playBtn" class="btn gold">Play</button><button id="restartBtn" class="btn">Restart</button><button id="cleanBtn" class="btn">Hide controls</button></div>
+    <input type="range" id="scrub" min="0" max="1000" step="1" value="0">
+    <div class="row"><span class="note" id="clock" style="margin:0">0:00.0 / 0:00</span></div>
+  </div>
+
+  <div class="grp">
+    <span class="lbl">Export 1080 × 1920 MP4 (reel)</span>
+    <div class="row"><select id="fps" style="flex:0 0 130px"><option value="30">30 fps</option><option value="60">60 fps (slower)</option></select><button id="recBtn" class="btn gold">Record video</button></div>
+    <div id="status"></div>
+    <div class="note">Saved in videos/eye-jump-sim/ and copied to Downloads. With "My recording" or a scene, your clip and its sound go in the bottom half at the offset above; in a scene you are keyed out of the green and placed where the preview shows you.</div>
+  </div>
+</aside>
+
+<script type="module">
+import * as L from './logic.js';
+import * as I from './intro.js';
+import * as QI from './intro-quiet.js';
+import * as S from './scenes.js';
+import * as Hd from './head.js';
+
+const $ = (id) => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const RECORD = Q.get('record') === '1';
+// Instagram reel: 1080 x 1920 (9:16), the game in the top half, the face in the bottom half.
+const FW = 1080, FH = 1920, TOP_H = FH / 2;
+const LOOP_INTRO = Q.get('loopintro') === '1';
+// ?embed=1: the phone tool plays the game inside its page and records it (no controls, never saves)
+const EMBED = Q.get('embed') === '1';
+const NOSAVE = RECORD || LOOP_INTRO || EMBED || Q.get('nosave') === '1';
+
+const DEFAULTS = { test: '', cols: 2, paceMode: 'avg', wpm: 300, leadIn: 2, endHold: 2, zoom: 2, font: 15, topBar: false, sound: true, bg: 'green', faceFile: '', faceOff: 0, faceY: 40, faceZoom: 1, faceMirror: false, fps: 30, titles: {}, intro: true, introSec: 6.5, introSound: true, introStyle: 6, speed: 100, hookSec: 0.9, demoSec: 1.8, hopSec: 0.39, goSec: 0.95, introBold: 1, safeSide: 80, safeTop: 150, lvCount: 8, lvFrom: 300, lvTo: 800, cycleSec: 4, heads: {}, trim: { ...Hd.TRIM_DEFAULTS }, key: { ...Hd.KEY_DEFAULTS } };
+let st = { ...DEFAULTS };
+let tests = [];
+let lastDurKey = ''; // the test list's lengths were filled for these settings
+let test = null;
+let plate = null;
+
+// ── layout + timeline (rebuilt when the test, columns, pace or size change) ──
+let lay = null;
+let measureCv = null;
+function rebuild() {
+  if (!test) return;
+  const W = FW / st.zoom, H = TOP_H / st.zoom;
+  /* Instagram safe margins (David, Dec 13): the sheet keeps clear of the frame's edges and of the follower view's
+     top overlay (back arrow, Reels header), so the text isn't read against the edge. Set in frame px. */
+  const sx = (Number(st.safeSide) || 0) / st.zoom, sy = (Number(st.safeTop) || 0) / st.zoom;
+  const frame = L.stageFrame(W, H, { top: sy, bottom: 0, left: sx, right: sx }, st.topBar);
+  const paper = L.readingSheet(frame);
+  const levelsUsed = st.paceMode === 'lines' ? lineLevels(test) : test.levels;
+  const joined = L.joinLevels(levelsUsed);
+  const cols = st.cols;
+  let { grid, fontSize, lineHeight } = L.layoutGrid(joined.text, cols, paper.gridWidth, st.font, Math.min(L.MIN_FONT, st.font));
+  const k = speedK(), dividers = [];
+  /* level lines: each level starts on its own row, with an empty row before it that carries the LEVEL line */
+  let words = joined.words.map((x) => ({ w: x.w, wpm: x.wpm * k }));
+  if (st.paceMode === 'lines') {
+    /* each level ends on a full row: a part-filled last row moves on to start the next level, so the last jump
+       before a LEVEL line is always the usual one from the end of a row to the start of the next */
+    grid = []; words = [];
+    let carry = '';
+    levelsUsed.forEach((lv, i) => {
+      const txt = (carry + ' ' + String(lv.text || '')).trim(); carry = ''; if (!txt) return;
+      let rows = L.layoutGrid(txt, cols, paper.gridWidth, fontSize, fontSize).grid.map((row) => row.slice());
+      const lastLevel = i === levelsUsed.length - 1;
+      if (!lastLevel && rows.length > 1 && rows[rows.length - 1].filter(Boolean).length < cols) carry = rows.pop().filter(Boolean).join(' ');
+      if (i > 0) { dividers.push({ row: grid.length, level: i + 1, wpm: Math.round((Number(lv.wpm) || 300) * k) }); grid.push(Array(cols).fill('')); }
+      for (const r of rows) { while (r.length < cols) r.push(''); grid.push(r); for (const c of r) for (const w of c.split(/\s+/).filter(Boolean)) words.push({ w, wpm: (Number(lv.wpm) || 300) * k }); }
+    });
+  }
+  /* measure every chunk in real Inter against the room inside its box (face padding 9.5 + border 1.5 a side);
+     the estimate above can pass a chunk that then gets cut off at the edge, more so with the safe margins on */
+  {
+    const room = L.cellWidth(paper.gridWidth, cols) - 2 * (9.5 + 1.5) - 1;
+    const m = (measureCv || (measureCv = document.createElement('canvas'))).getContext('2d');
+    m.font = `500 ${fontSize}px Inter`;
+    let widest = 0;
+    for (const c of grid.flat()) if (c) widest = Math.max(widest, m.measureText(c).width);
+    if (widest > room) { fontSize = Math.max(9, Math.floor((fontSize * room / widest) * 10) / 10); lineHeight = L.lineHeightFor(fontSize); }
+  }
+  const wpm = Math.round((st.paceMode === 'avg' ? L.averageWpm(test.levels) : st.wpm) * k);
+  const timeline = L.buildTimeline(grid, words, { mode: st.paceMode === 'levels' || st.paceMode === 'lines' ? 'levels' : 'one', wpm }, lead());
+  const readEnd = timeline.length ? timeline[timeline.length - 1].end : lead();
+  lay = { W, H, frame, paper, grid, fontSize, lineHeight, cols, timeline, wpm, readEnd, dividers, total: readEnd + st.endHold, words: joined.words.length };
+  layoutStage();
+  drawFx();
+  buildGrid();
+  lastIdx = null;
+  render(true);
+  $('paceNote').textContent = (st.paceMode === 'levels' || st.paceMode === 'lines'
+    ? `${st.paceMode === 'lines' ? 'A LEVEL line marks each speed-up' : "Speeds change where each level's text starts"}: ${levelsUsed.map((l) => Math.round((Number(l.wpm) || 300) * k)).join(' → ')} wpm.`
+    : `${wpm} wpm${st.paceMode === 'avg' ? ', the average of its levels, so it runs as long as the test' : ''}.`) +
+    ` ${lay.words} words in ${timeline.length} chunks, reading time ${fmt(readEnd - lead())}.`;
+  $('wpm').disabled = st.paceMode !== 'fixed';
+  $('scrub').max = String(Math.round(lay.total * 1000));
+}
+
+function px(el, b) { el.style.left = b.x + 'px'; el.style.top = b.y + 'px'; el.style.width = b.w + 'px'; el.style.height = b.h + 'px'; }
+
+function layoutStage() {
+  const { W, H, frame, paper } = lay;
+  const stage = $('stage');
+  stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transform = `scale(${st.zoom})`;
+  $('toprow').hidden = !st.topBar;
+  px($('toprow'), frame.row);
+  $('heading').textContent = titleFor(test);
+  const s = paper.sheet;
+  px($('sheet'), s);
+  px($('sheetShadow'), { x: s.x + 3, y: s.y + 4, w: s.w, h: s.h });
+  $('content').style.padding = '0';
+  const g = $('grid');
+  g.style.left = paper.padX + 'px'; g.style.top = L.SHEET_PAD_Y + 'px'; g.style.width = paper.gridWidth + 'px';
+}
+
+function wordName(t) { var w = t.secretCode; if (!w) { var s = (t.levels || []).map(function (L) { return L.text; }).join(' '); var m = s.match(/secret word is\s+["“']?([A-Za-z]+)/i) || s.match(/comment(?: the word)?\s+["“']([A-Za-z]+)["”']/i); if (m) w = m[1]; } return w ? '🔑 ' + w.toUpperCase() + ' · ' + t.name : t.name; }
+function titleFor(t) { return (st.titles && st.titles[t.id]) || t.bookName || 'Eye Jump Advanced'; }
+
+// The desk: painted plate (eye-jump-advanced-1/desk-landscape.webp), the lamp pool, then the Grade
+// (vignette 0.42, grain 0.05). The app's effect clock is stopped while reading, so they hold still.
+function drawFx() {
+  const { W, H } = lay;
+  const z = st.zoom;
+  const c = $('fx');
+  c.width = Math.round(W * z); c.height = Math.round(H * z);
+  c.style.width = W + 'px'; c.style.height = H + 'px';
+  const g = c.getContext('2d');
+  g.setTransform(z, 0, 0, z, 0, 0);
+  g.fillStyle = L.DESK.wood; g.fillRect(0, 0, W, H);
+  const place = L.platePlacement(W, H);
+  if (plate) {
+    g.drawImage(plate, place.first.x, place.first.y, place.first.w, place.first.h);
+    if (place.second) {
+      // the app's seam (eye-jump-advanced-desk.tsx): a second copy aligned right, faded in across the middle
+      const o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
+      const og = o.getContext('2d'); og.setTransform(z, 0, 0, z, 0, 0);
+      og.drawImage(plate, place.second.x, place.second.y, place.second.w, place.second.h);
+      const lg = og.createLinearGradient(place.seam - place.feather / 2, 0, Math.min(W, place.seam + place.feather / 2), 0);
+      lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,0,0,1)');
+      og.globalCompositeOperation = 'destination-in'; og.fillStyle = lg; og.fillRect(0, 0, W, H);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(o, 0, 0); g.setTransform(z, 0, 0, z, 0, 0);
+    }
+  }
+  const box = place.second ?? place.first;
+  const lamp = { x: box.x + box.w * L.LANDSCAPE_LAMP.fx, y: box.y + box.h * L.LANDSCAPE_LAMP.fy, r: H * 0.62 };
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = Math.min(1, 0.32 * L.lampFlicker(0, 3, 'steady'));
+  const rg = g.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, lamp.r);
+  rg.addColorStop(0, 'rgba(255,178,74,0.333)'); rg.addColorStop(1, 'rgba(255,178,74,0)');
+  g.fillStyle = rg; g.beginPath(); g.arc(lamp.x, lamp.y, lamp.r, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  // vignette shader, per pixel
+  const w = c.width, h = c.height;
+  const vig = g.createImageData(w, h);
+  const grain = g.createImageData(w, h);
+  const fract = (x) => x - Math.floor(x);
+  const hash = (x, y) => {
+    x = x % 1024; y = y % 1024;
+    x = fract(x * 123.34); y = fract(y * 456.21);
+    const d = x * (x + 45.32) + y * (y + 45.32);
+    x += d; y += d;
+    return fract(x * y);
+  };
+  for (let yy = 0; yy < h; yy++) {
+    for (let xx = 0; xx < w; xx++) {
+      const sx = (xx + 0.5) / z, sy = (yy + 0.5) / z;
+      let ux = sx / W - 0.5, uy = sy / H - 0.5;
+      ux *= W / H;
+      const len = Math.hypot(ux * 0.9, uy * 1.25);
+      const e = Math.min(1, Math.max(0, (len - 0.35) / 0.7));
+      const v = e * e * (3 - 2 * e);
+      const a = Math.min(1, Math.max(0, v * 0.42));
+      const i = (yy * w + xx) * 4;
+      vig.data[i + 3] = Math.round(a * 255);
+      const n = hash(Math.floor(sx * 2), Math.floor(sy * 2));
+      const gv = Math.round((0.5 + (n - 0.5) * 0.05) * 255);
+      grain.data[i] = grain.data[i + 1] = grain.data[i + 2] = gv; grain.data[i + 3] = 255;
+    }
+  }
+  const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+  const tg = tmp.getContext('2d');
+  tg.putImageData(vig, 0, 0); g.drawImage(tmp, 0, 0);
+  tg.putImageData(grain, 0, 0); g.globalCompositeOperation = 'overlay'; g.drawImage(tmp, 0, 0); g.globalCompositeOperation = 'source-over';
+}
+
+let cells = [];
+let lvLines = [];
+let trailPath = null;
+function buildGrid() {
+  const { grid, cols, paper, fontSize, lineHeight } = lay;
+  const gEl = $('grid');
+  gEl.innerHTML = '';
+  cells = [];
+  const cw = L.cellWidth(paper.gridWidth, cols);
+  const pitch = L.rowPitch(lineHeight);
+  const frag = document.createDocumentFragment();
+  grid.forEach((row, r) => row.forEach((chunk, c) => {
+    const el = document.createElement('div');
+    el.className = 'cell';
+    el.style.left = c * (cw + L.COL_GAP[cols]) + 'px';
+    el.style.top = r * pitch + 'px';
+    el.style.width = cw + 'px';
+    el.style.justifyContent = L.cellAlign(c, cols);
+    el.innerHTML = `<div class="box"><div class="slab"></div><div class="face"><div class="txt" style="font-size:${fontSize}px;line-height:${lineHeight}px;height:${lineHeight}px"></div></div></div>`;
+    el.querySelector('.txt').textContent = chunk;
+    if (chunk === '') el.style.visibility = 'hidden';
+    frag.appendChild(el);
+    cells.push(el);
+  }));
+  lvLines = (lay.dividers || []).map((d) => {
+    const el = document.createElement('div');
+    el.className = 'lvline';
+    el.style.top = d.row * pitch + 'px'; el.style.height = (pitch - L.ROW_GAP) + 'px'; el.style.width = paper.gridWidth + 'px';
+    el.innerHTML = `<span style="font-size:${Math.round(fontSize * 0.95)}px">LEVEL ${d.level} · ${d.wpm} WPM</span>`;
+    frag.appendChild(el);
+    const first = lay.timeline.find((c) => c.row > d.row && c.end > c.start);
+    return { el, span: el.querySelector('span'), at: first ? first.start : Infinity };
+  });
+  gEl.style.height = Math.max(0, grid.length * pitch - L.ROW_GAP) + 'px';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'trail');
+  svg.setAttribute('width', String(paper.gridWidth));
+  svg.setAttribute('height', String(Math.max(1, grid.length * pitch)));
+  trailPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  trailPath.setAttribute('fill', 'none');
+  trailPath.setAttribute('stroke', L.DESK.teal);
+  trailPath.setAttribute('stroke-width', '2.5');
+  trailPath.setAttribute('stroke-linecap', 'round');
+  trailPath.setAttribute('pathLength', '1');
+  svg.appendChild(trailPath);
+  frag.appendChild(svg);
+  gEl.appendChild(frag);
+}
+
+// ── draw the game at time t (seconds). Everything is a function of t, so the recorder can step it. ──
+let t = 0;
+let lastIdx = null;
+function render(force) {
+  if (!lay) return;
+  const { timeline, grid, cols, paper, fontSize, lineHeight } = lay;
+  const { index, done } = L.chunkAt(timeline, t);
+  const started = index >= 0;
+  // the intro (intro.js) runs before the first chunk: the demo lights the first chunks without reading them
+  const plan = st.intro ? introPlanNow() : null;
+  const demo = plan && !started ? (st.introStyle ? QI.quietDemo(st.introStyle, plan, t, timeline.length) : I.demoAt(plan, t, timeline.length)) : null;
+  $('hold').hidden = started || !!plan;
+  $('content').style.opacity = started || plan ? '1' : '0';
+  const litKey = demo ? 'demo' + demo.i : index;
+  if (force || litKey !== lastIdx) {
+    for (let i = 0; i < cells.length; i++) {
+      const el = cells[i];
+      const on = demo ? i === demo.i : !done && i === index;
+      const read = demo ? false : done || i < index;
+      el.classList.toggle('on', on);
+      el.classList.toggle('read', read && !on);
+    }
+    lastIdx = litKey;
+  }
+  const total = timeline.length;
+  const readChunks = done ? total : Math.max(0, index);
+  const elapsed = Math.max(0, Math.min(t, lay.readEnd) - lead());
+  const readLen = Math.max(1e-6, lay.readEnd - lead());
+  $('barFill').style.width = (Math.min(1, elapsed / readLen) * 100).toFixed(2) + '%';
+  $('timer').textContent = L.formatTime(Math.round(Math.max(0, readLen - elapsed) * 1000)); // time left
+  const scroll = L.scrollAt(timeline, Math.min(t, lay.readEnd - 1e-6), fontSize, lineHeight, grid.length, paper.windowH);
+  $('content').style.transform = `translateY(${-scroll}px)`;
+  // the jump trail from the chunk just left to the one just lit (Trail, teal, 2.5, no glow on paper)
+  let trailOn = false;
+  if (started && !done) {
+    const cur = timeline[index];
+    let prev = L.previousCell(grid, [cur.row, cur.col]);
+    while (prev && grid[prev[0]][prev[1]] === '') prev = L.previousCell(grid, prev);
+    if (prev) {
+      const pitch = L.rowPitch(lineHeight);
+      const arc = L.jumpArc(grid, prev, [cur.row, cur.col], cols, paper.gridWidth, fontSize, (r) => r * pitch);
+      const p = ((t - cur.start) * 1000) / L.TRAIL_MS;
+      if (arc && p < 1) {
+        const a = L.trailArc(arc.x1, arc.y1, arc.x2, arc.y2, L.JUMP_LIFT);
+        const w = L.trailWindow(p);
+        trailPath.setAttribute('d', `M ${a.x1} ${a.y1} Q ${a.cx} ${a.cy} ${a.x2} ${a.y2}`);
+        trailPath.setAttribute('stroke-dasharray', `${Math.max(0.0001, w.end - w.start)} 2`);
+        trailPath.setAttribute('stroke-dashoffset', String(-w.start));
+        trailPath.setAttribute('opacity', String(w.alpha));
+        trailOn = w.alpha > 0;
+      }
+    }
+  }
+  if (demo && demo.prev >= 0) {
+    const a0 = timeline[demo.prev], a1 = timeline[demo.i];
+    const pitch = L.rowPitch(lineHeight);
+    const arc = L.jumpArc(grid, [a0.row, a0.col], [a1.row, a1.col], cols, paper.gridWidth, fontSize, (r) => r * pitch);
+    const p = (demo.since * 1000) / L.TRAIL_MS;
+    if (arc && p < 1) {
+      const a = L.trailArc(arc.x1, arc.y1, arc.x2, arc.y2, L.JUMP_LIFT);
+      const w = L.trailWindow(p);
+      trailPath.setAttribute('d', `M ${a.x1} ${a.y1} Q ${a.cx} ${a.cy} ${a.x2} ${a.y2}`);
+      trailPath.setAttribute('stroke-dasharray', `${Math.max(0.0001, w.end - w.start)} 2`);
+      trailPath.setAttribute('stroke-dashoffset', String(-w.start));
+      trailPath.setAttribute('opacity', String(w.alpha));
+      trailOn = w.alpha > 0;
+    }
+  }
+  trailPath.style.display = trailOn ? '' : 'none';
+  // the LEVEL lines stay hidden through the intro and appear when the reading starts
+  for (const v of lvLines) v.el.style.visibility = started ? '' : 'hidden';
+  renderIntro(plan);
+  renderScene();
+  if (!RECORD) {
+    $('clock').textContent = `${fmt(t)} / ${fmt(lay.total)}`;
+    if (!scrubbing) $('scrub').value = String(Math.round(t * 1000));
+  }
+}
+
+// How long a test runs with the current settings: intro (or start card) + reading + end hold, in seconds.
+/* level-line mode re-cuts the test's whole passage into lvCount levels, speeds evenly from lvFrom to lvTo wpm
+   (rounded to 10s); each cut lands on the nearest sentence end within 8 words of an even split */
+function lineLevels(tt) {
+  const words = [];
+  for (const l of tt.levels || []) for (const w of String(l.text || '').trim().split(/\s+/).filter(Boolean)) words.push(w);
+  const n = Math.max(1, Math.min(20, Math.round(Number(st.lvCount) || 8))), from = Number(st.lvFrom) || 300, to = Number(st.lvTo) || 800;
+  const speedAt = (i) => (n === 1 ? from : Math.round((from + ((to - from) * i) / (n - 1)) / 10) * 10);
+  // a script written with this many levels (the Eye Jump tests have 8): each LEVEL line goes where its level starts
+  const own = (tt.levels || []).filter((l) => String(l.text || '').trim());
+  if (own.length === n) return own.map((l, i) => ({ text: String(l.text).trim(), wpm: speedAt(i) }));
+  const cuts = [0];
+  for (let i = 1; i < n; i++) {
+    const target = Math.round((i * words.length) / n); let best = target, bestD = 99;
+    for (let j = Math.max(cuts[cuts.length - 1] + 1, target - 8); j <= Math.min(words.length - 1, target + 8); j++) if (/[.!?]["”']?$/.test(words[j - 1]) && Math.abs(j - target) < bestD) { best = j; bestD = Math.abs(j - target); }
+    cuts.push(Math.max(cuts[cuts.length - 1] + 1, Math.min(words.length - 1, best)));
+  }
+  cuts.push(words.length);
+  const out = [];
+  for (let i = 0; i < n; i++) out.push({ text: words.slice(cuts[i], cuts[i + 1]).join(' '), wpm: speedAt(i) });
+  return out.filter((l) => l.text);
+}
+function speedK() { return Math.max(0.25, (Number(st.speed) || 100) / 100); }
+function testSeconds(tt) {
+  let words = 0, read = 0;
+  for (const l of (st.paceMode === 'lines' ? lineLevels(tt) : tt.levels) || []) { const n = String(l.text || '').trim().split(/\s+/).filter(Boolean).length; words += n; read += (n / (Number(l.wpm) || 300)) * 60; }
+  if (st.paceMode === 'fixed') read = (words / Math.max(30, st.wpm)) * 60;
+  read /= speedK();
+  return { intro: lead(), read, end: Number(st.endHold) || 0, total: lead() + read + (Number(st.endHold) || 0) };
+}
+// the chosen test's script, level by level, under the test list (David, Dec 13: "let me read the script")
+let scriptFor = null;
+function renderScript() {
+  if (!test || scriptFor === test) return;
+  scriptFor = test;
+  const box = $('scriptText'); box.innerHTML = '';
+  for (const l of test.levels || []) {
+    const n = String(l.text || '').trim().split(/\s+/).filter(Boolean).length;
+    const h = document.createElement('div');
+    h.style.cssText = "font:700 11px 'JetBrains Mono';color:#f3d79c;margin:8px 0 3px;letter-spacing:.04em";
+    h.textContent = `${l.label || 'LEVEL'} · ${l.wpm} WPM · ${n} words`;
+    const p = document.createElement('div');
+    p.style.cssText = 'font:400 13px/1.55 Inter;color:var(--cream);white-space:pre-wrap';
+    p.textContent = l.text || '';
+    box.append(h, p);
+  }
+  box.scrollTop = 0;
+}
+function mmss(s) { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+
+// the intro's beats: style 6 (Simple) has its own fixed timing; the rest follow the Length slider
+function introPlanNow() { return st.introStyle === 6 ? QI.simplePlan({ hook: st.hookSec, demo: st.demoSec, go: st.goSec, hop: st.hopSec }) : I.introPlan(st.introSec); }
+
+// seconds before the first chunk lights: the intro's length, or the plain start card
+function lead() { return st.intro ? introPlanNow().total : st.leadIn; }
+
+// the intro overlay at t (intro.js draws; the passage's blur is a CSS variable on the grid)
+let introDrawn = false;
+function renderIntro(plan) {
+  const v = plan ? (st.introStyle ? QI.quietVeil(st.introStyle, plan, t) : I.veilAt(plan, t)) : { blur: 0 };
+  const gEl = $('grid');
+  gEl.classList.toggle('blurring', v.blur > 0.01);
+  gEl.classList.toggle('keepFirst', !!v.keepFirst);
+  gEl.style.setProperty('--introBlur', v.blur.toFixed(2) + 'px');
+  const c = $('introFx'), g = c.getContext('2d');
+  if (!plan || t >= plan.go[1]) { if (introDrawn) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); introDrawn = false; } return; }
+  const { grid, cols, paper, fontSize, lineHeight, timeline } = lay;
+  introDrawn = (st.introStyle ? (gg, pp, tt, geo) => QI.drawQuiet(st.introStyle, gg, pp, tt, geo) : I.drawIntro)(g, plan, t, { bold: Number(st.introBold) || 0, zoom: st.zoom, sheet: paper.sheet, padX: paper.padX, gridWidth: paper.gridWidth, fontSize, lineHeight, cols, grid, timeline, fw: FW, fh: FH, topH: TOP_H });
+}
+
+function fmt(s) { s = Math.max(0, s); const m = Math.floor(s / 60); const r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; }
+
+// ── live playback ──
+let playing = false, lastNow = 0, scrubbing = false;
+let audioCtx = null, streakBuf = null, streaks = [], introCues = [], levelCues = [];
+// The reading's sounds. With LEVEL lines the reward plays as the highlight jumps across each line (the first
+// chunk of the new level lights) and the every-10-taps streak sound is left out so the two never clash.
+function streakCues() { return !st.sound || !lay || st.paceMode === 'lines' ? [] : L.streakTimes(lay.timeline); }
+function levelUpCues() {
+  if (!st.sound || !lay || !lay.dividers || !lay.dividers.length) return [];
+  return lay.dividers.map((d) => { const c = lay.timeline.find((x) => x.row > d.row && x.end > x.start); return c ? { t: c.start, level: d.level } : null; }).filter(Boolean);
+}
+async function loadStreak() {
+  try {
+    const ab = await (await fetch('streak.wav')).arrayBuffer();
+    audioCtx = audioCtx || new AudioContext();
+    streakBuf = await audioCtx.decodeAudioData(ab.slice(0));
+  } catch (e) { /* no sound */ }
+}
+let soundOut = null;   // where every sound goes: the speakers, plus the phone's recording when embedded
+function outNode() { return soundOut && soundOut.context === audioCtx ? soundOut : audioCtx.destination; }
+function playStreak() {
+  if (!st.sound || !audioCtx || !streakBuf) return;
+  const s = audioCtx.createBufferSource(); s.buffer = streakBuf; s.connect(outNode()); s.start();
+}
+function setPlaying(on) {
+  playing = on;
+  $('playBtn').textContent = on ? 'Pause' : 'Play';
+  if (on) { if (lay && t >= lay.total) t = 0; lastNow = performance.now(); streaks = streakCues(); levelCues = levelUpCues(); introCues = st.intro && st.introSound ? I.introSoundTimes(introPlanNow()) : []; if (audioCtx) audioCtx.resume(); requestAnimationFrame(tick); }
+  syncFace(true);
+}
+function tick(now) {
+  if (!playing) return;
+  const prev = t;
+  t += Math.min(0.25, (now - lastNow) / 1000); lastNow = now;
+  if (LOOP_INTRO && t > lead() + 1.6) { t = 0; render(true); requestAnimationFrame(tick); return; }
+  for (const s of streaks) if (s > prev && s <= t) playStreak();
+  for (const c of levelCues) if (c.t > prev && c.t <= t && audioCtx) I.levelUpSound(audioCtx, c.level, audioCtx.currentTime, outNode());
+  for (const c of introCues) if (c.t >= prev && c.t < t && (c.t > 0 || prev === 0) && audioCtx) I.introSound(audioCtx, c.kind, c.n, audioCtx.currentTime, outNode());
+  if (t >= lay.total) { t = lay.total; render(); setPlaying(false); if (EMBED) window.__recDone = true; return; }
+  render();
+  syncFace(false);
+  requestAnimationFrame(tick);
+}
+function restart() { t = 0; render(true); syncFace(true); }
+
+// ── the bottom half ──
+const vid = $('faceVid');
+function applyBottom() {
+  const b = $('bottom');
+  const sc = S.sceneById(st.bg);
+  b.classList.toggle('black', st.bg === 'black' || (st.bg === 'video' && (RECORD || !st.faceFile)));
+  const useVid = (st.bg === 'video' || !!sc) && !!st.faceFile && !RECORD;
+  vid.hidden = !useVid;
+  vid.classList.toggle('keysrc', !!sc);
+  $('sceneCv').hidden = !sc;
+  if (useVid) {
+    const src = '/api/local-eye-jump-sim/face/' + encodeURIComponent(st.faceFile);
+    if (!vid.src.endsWith(src)) vid.src = src;
+    if (!sc) {
+      vid.style.objectPosition = `50% ${st.faceY}%`;
+      vid.style.transform = `scale(${st.faceMirror ? -st.faceZoom : st.faceZoom}, ${st.faceZoom})`;
+      vid.style.transformOrigin = `50% ${st.faceY}%`;
+    } else { vid.style.transform = ''; }
+  } else { vid.pause(); }
+  $('faceBox').hidden = !(st.bg === 'video' || sc);
+  $('rawBox').hidden = !!sc;
+  $('headBox').hidden = !sc;
+  $('faceName').textContent = st.faceFile ? 'Using ' + st.faceFile : (sc ? 'No recording yet: choose your green-screen video. The grey head shows where you will be.' : 'No recording yet: choose a video file.');
+  $('faceYVal').textContent = st.faceY + '%';
+  $('faceZoomVal').textContent = Number(st.faceZoom).toFixed(2) + '×';
+  for (const btn of $('sceneGrid').children) btn.setAttribute('aria-pressed', String(btn.dataset.v === st.bg));
+  $('cycleBtn').setAttribute('aria-pressed', String(st.bg === 'cycle'));
+  $('cycleBtn').classList.toggle('gold', st.bg === 'cycle');
+  $('cycleSec').value = String(st.cycleSec);
+  $('sceneNote').textContent = sc ? `${sc.group} · ${SCENE_TIPS[sc.id] || ''}` : '';
+  if (sc) {
+    const p = placeFor(sc);
+    $('hSize').value = String(p.size); $('hSizeVal').textContent = Math.round(p.size * 100) + '%';
+    $('hX').value = String(p.x); $('hXVal').textContent = Math.round(p.x * 100) + '%';
+    $('hY').value = String(p.y); $('hYVal').textContent = Math.round(p.y * 100) + '%';
+    $('hBody').value = String(p.body); $('hBodyVal').textContent = Number(p.body).toFixed(2) + '×';
+    $('trSide').value = String(st.trim.side); $('trSideVal').textContent = Math.round(st.trim.side * 100) + '%';
+    $('trTop').value = String(st.trim.top); $('trTopVal').textContent = Math.round(st.trim.top * 100) + '%';
+    $('trBottom').value = String(st.trim.bottom); $('trBottomVal').textContent = Math.round(st.trim.bottom * 100) + '%';
+    $('kColor').value = st.key.color; $('kSim').value = String(st.key.sim); $('kSimVal').textContent = Number(st.key.sim).toFixed(3);
+    $('kBlend').value = String(st.key.blend); $('kBlendVal').textContent = Number(st.key.blend).toFixed(3); $('kSpill').checked = !!st.key.spill;
+  }
+  syncFace(true);
+  renderScene();
+}
+
+// ── scenes: the app's benefits behind a keyed floating head (scenes.js, head.js) ──
+const SCENE_TIPS = {
+  'store-phone': 'the real App Store listing scrolling in a phone',
+  'store-scroll': 'the whole App Store page scrolling behind you',
+  'store-carousel': "the app's six App Store screenshots sliding past",
+  rocket: 'your head is the nose of a rocket',
+  gym: 'giant flexing body, rep counter, benefit plates',
+  book: 'you pop out of a giant open book, words fly out',
+  worm: 'you are the head of a bookworm',
+  hero: 'flying cape, comic KAPOW benefits',
+  race: 'race car, speedometer climbs to the test pace',
+  news: 'news anchor, breaking headlines and a ticker',
+  infomercial: "BUT WAIT, THERE'S MORE: 7 days free, 10¢ a day",
+  buttons: 'meme: sweating over "Buy another book" vs "Finish the one I already bought"',
+  fine: 'meme: "This is fine." in a burning room (142 unread books), EXIT → ReadMaxxing',
+  distracted: 'meme: you turn from an angry TIKTOK to ReadMaxxing walking past',
+  enjoyer: 'meme: crying "I\'ll read it later" fan vs you, the ReadMaxxing enjoyer',
+  stonks: 'meme: BRAIN STONKS chart climbing, doomscrolling ▼',
+  cycle: 'every scene in turn with a flash cut; your spot is the same in all of them, and the comment line sits across the top',
+  galaxy: 'expanding-brain ladder ending in ReadMaxxing',
+  wizard: 'robe, hat, spellbook casting the benefits',
+};
+const appImgs = {};
+const appImgsReady = Promise.all(S.APP_IMAGES.map((n) => new Promise((res) => { const im = new Image(); im.onload = () => { appImgs[n] = im; res(); }; im.onerror = () => res(); im.src = 'appstore/' + n; })));
+function placeFor(sc) { return { body: 1, ...sc.head, ...((st.heads || {})[sc.id] || {}) }; }
+function setPlace(sc, patch) { const cur = (st.heads || {})[sc.id] || {}; set({ heads: { ...(st.heads || {}), [sc.id]: { ...cur, ...patch } } }, { rebuild: false }); }
+function clipSize() { return vid.videoWidth && !vid.hidden ? [vid.videoWidth, vid.videoHeight] : [1080, 1920]; }
+let keyer = null, lastBox = null;
+function renderScene() {
+  const sc = S.sceneById(st.bg);
+  if (!sc || !lay || !test) return;
+  const cv = $('sceneCv'), g = cv.getContext('2d');
+  const place = placeFor(sc);
+  const [vw, vh] = clipSize();
+  const box = Hd.headBox(place, st.trim, vw, vh);
+  const bob = S.bobAt(sc, t);
+  box.x += bob.dx; box.y += bob.dy; box.neck.x += bob.dx; box.neck.y += bob.dy;
+  lastBox = box;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+  sc.draw(g, { t, word: (test.secretCode || 'read').toLowerCase(), revealed: t >= lay.readEnd, wpm: lay.wpm, cycleSec: st.cycleSec, img: (n) => appImgs[n] || null, neck: box.neck, bodyScale: place.body });
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (sc.noHead) return; // this scene has no cut-out
+  if (RECORD) { if (!st.faceFile && Q.get('placeholder') === '1') Hd.drawPlaceholder(g, box); return; } // the export puts the keyed clip in with ffmpeg
+  if (st.faceFile && !vid.hidden) {
+    if (!keyer) keyer = Hd.createKeyer();
+    const k = keyer && keyer.draw(vid, box, st.trim, st.key, st.faceMirror);
+    if (k) { g.drawImage(k, box.x, box.y, box.w, box.h); return; }
+  }
+  Hd.drawPlaceholder(g, box);
+}
+function wireScenes() {
+  const grid = $('sceneGrid');
+  for (const sc of S.SCENES) { const b = document.createElement('button'); b.dataset.v = sc.id; b.textContent = `${sc.emoji} ${sc.name}`; grid.appendChild(b); }
+  grid.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.v; if (v) set({ bg: v }, { rebuild: false }); });
+  const step = (d) => { const i = S.SCENES.findIndex((x) => x.id === st.bg); const n = S.SCENES[((i < 0 ? (d > 0 ? -1 : 0) : i) + d + S.SCENES.length) % S.SCENES.length]; set({ bg: n.id }, { rebuild: false }); };
+  $('cycleBtn').addEventListener('click', () => set({ bg: 'cycle' }, { rebuild: false }));
+  $('cycleSec').addEventListener('input', (e) => { const v = Number(e.target.value); if (v >= 1) set({ cycleSec: v }, { rebuild: false }); });
+  $('scenePrev').addEventListener('click', () => step(-1));
+  $('sceneNext').addEventListener('click', () => step(1));
+  const cur = () => S.sceneById(st.bg);
+  $('hSize').addEventListener('input', (e) => setPlace(cur(), { size: Number(e.target.value) }));
+  $('hX').addEventListener('input', (e) => setPlace(cur(), { x: Number(e.target.value) }));
+  $('hY').addEventListener('input', (e) => setPlace(cur(), { y: Number(e.target.value) }));
+  $('hBody').addEventListener('input', (e) => setPlace(cur(), { body: Number(e.target.value) }));
+  $('hReset').addEventListener('click', () => { const h = { ...(st.heads || {}) }; delete h[st.bg]; set({ heads: h }, { rebuild: false }); });
+  const tr = (k) => (e) => set({ trim: { ...st.trim, [k]: Number(e.target.value) } }, { rebuild: false });
+  $('trSide').addEventListener('input', tr('side')); $('trTop').addEventListener('input', tr('top')); $('trBottom').addEventListener('input', tr('bottom'));
+  const ky = (k, f) => (e) => set({ key: { ...st.key, [k]: f(e.target) } }, { rebuild: false });
+  $('kColor').addEventListener('input', ky('color', (el) => el.value));
+  $('kSim').addEventListener('input', ky('sim', (el) => Number(el.value)));
+  $('kBlend').addEventListener('input', ky('blend', (el) => Number(el.value)));
+  $('kSpill').addEventListener('change', ky('spill', (el) => el.checked));
+  // drag yourself around the preview; the wheel resizes
+  const cv = $('sceneCv');
+  const toCanvas = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * (cv.width / r.width), (e.clientY - r.top) * (cv.height / r.height)]; };
+  let drag = null;
+  cv.addEventListener('pointerdown', (e) => {
+    const sc = cur(); if (!sc || !lastBox) return;
+    const [x, y] = toCanvas(e);
+    if (x < lastBox.x || x > lastBox.x + lastBox.w || y < lastBox.y || y > lastBox.y + lastBox.h) return;
+    const p = placeFor(sc); drag = { x, y, px: p.x, py: p.y }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag');
+  });
+  cv.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = toCanvas(e); setPlace(cur(), { x: Math.round((drag.px + (x - drag.x) / cv.width) * 1000) / 1000, y: Math.round((drag.py + (y - drag.y) / cv.height) * 1000) / 1000 }); });
+  const end = () => { drag = null; cv.classList.remove('drag'); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', (e) => { const sc = cur(); if (!sc) return; e.preventDefault(); const p = placeFor(sc); setPlace(sc, { size: Math.min(1.1, Math.max(0.12, Math.round((p.size * Math.exp(-e.deltaY * 0.0015)) * 1000) / 1000)) }); }, { passive: false });
+  for (const ev of ['seeked', 'loadeddata', 'timeupdate']) vid.addEventListener(ev, () => { if (!playing) renderScene(); });
+}
+function syncFace(hard) {
+  if (vid.hidden || !vid.src) return;
+  const want = t + Number(st.faceOff || 0);
+  if (want < 0) { vid.pause(); if (hard || vid.currentTime !== 0) vid.currentTime = 0; return; }
+  if (hard || Math.abs(vid.currentTime - want) > 0.2) { try { vid.currentTime = want; } catch (e) {} }
+  if (playing && vid.paused) vid.play().catch(() => {});
+  if (!playing && !vid.paused) vid.pause();
+}
+
+// ── fit the 1080 × 1920 frame into the window ──
+function fit() {
+  const box = $('frameBox');
+  if (RECORD) { box.style.width = FW + 'px'; box.style.height = FH + 'px'; $('frame').style.transform = 'none'; return; }
+  const view = $('view');
+  const s = Math.min((view.clientWidth - (document.body.classList.contains('clean') ? 0 : 24)) / FW, (view.clientHeight - (document.body.classList.contains('clean') ? 0 : 24)) / FH);
+  box.style.width = FW * s + 'px'; box.style.height = FH * s + 'px';
+  $('frame').style.transform = `scale(${s})`;
+}
+addEventListener('resize', fit);
+
+// ── settings: kept in references/eye-jump-sim.json through the dev server (never written by ?record=1 or ?nosave=1) ──
+let saveTimer = null;
+function save() {
+  if (NOSAVE) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    fetch('/api/local-eye-jump-sim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(st) }).catch(() => {});
+  }, 400);
+}
+function set(patch, opts = {}) {
+  Object.assign(st, patch);
+  if (opts.rebuild !== false) { const keep = t; rebuild(); t = Math.min(keep, lay ? lay.total : 0); render(true); }
+  syncUi();
+  save();
+}
+
+function syncUi() {
+  for (const b of $('colsSeg').children) b.setAttribute('aria-pressed', String(Number(b.dataset.v) === st.cols));
+  for (const b of $('bgSeg').children) b.setAttribute('aria-pressed', String(b.dataset.v === st.bg));
+  $('paceMode').value = st.paceMode;
+  $('lvRow').style.display = st.paceMode === 'lines' ? '' : 'none'; $('lvCount').value = String(st.lvCount); $('lvFrom').value = String(st.lvFrom); $('lvTo').value = String(st.lvTo);
+  $('introBold').value = String(st.introBold || 0); $('introBoldVal').textContent = st.introBold ? '+' + st.introBold : 'normal';
+  for (const [id, u] of [['demoSec', 2], ['hopSec', 2], ['goSec', 2]]) { $(id).value = String(st[id]); $(id + 'Val').textContent = Number(st[id]).toFixed(u) + ' s'; }
+  $('hookSec').value = String(st.hookSec); $('hookSecVal').textContent = Number(st.hookSec).toFixed(1) + ' s';
+  $('speed').value = String(st.speed || 100); $('speedVal').textContent = (st.speed || 100) + '%';
+  $('wpm').value = String(st.paceMode === 'avg' && lay ? lay.wpm : st.wpm);
+  $('wpmVal').textContent = st.paceMode === 'levels' || st.paceMode === 'lines' ? 'levels' : `${st.paceMode === 'avg' && lay ? lay.wpm : st.wpm} wpm`;
+  $('leadIn').value = String(st.leadIn); $('leadInVal').textContent = st.leadIn + ' s';
+  $('endHold').value = String(st.endHold); $('endHoldVal').textContent = st.endHold + ' s';
+  $('zoom').value = String(st.zoom); $('zoomVal').textContent = Number(st.zoom).toFixed(2) + '×';
+  $('font').value = String(st.font); $('fontVal').textContent = st.font + ' pt';
+  for (const id of ['safeSide', 'safeTop']) { $(id).value = String(st[id]); $(id + 'Val').textContent = st[id] + ' px'; }
+  $('topBar').checked = !!st.topBar; $('sound').checked = !!st.sound;
+  $('introStyle').value = String(st.introStyle || 0);
+  $('intro').checked = !!st.intro; $('introSound').checked = !!st.introSound; $('introSound').disabled = !st.intro;
+  $('introSec').value = String(st.introSec); $('introSec').disabled = !st.intro; $('introSecVal').textContent = Number(st.introSec).toFixed(1) + ' s';
+  $('leadIn').disabled = !!st.intro;
+  $('title').value = test ? titleFor(test) : '';
+  $('faceOff').value = String(st.faceOff); $('faceY').value = String(st.faceY); $('faceZoom').value = String(st.faceZoom); $('faceMirror').checked = !!st.faceMirror;
+  $('fps').value = String(st.fps);
+  // the list shows each test's length, which depends on pace, intro and end hold: refill when those change
+  const durKey = [st.paceMode, st.wpm, st.speed, st.hookSec, st.demoSec, st.goSec, st.lvCount, st.lvFrom, st.lvTo, st.intro, st.introStyle, st.introSec, st.leadIn, st.endHold].join('|');
+  if (tests.length && durKey !== lastDurKey) { lastDurKey = durKey; fillTests($('search').value); }
+  if (test) {
+    const d = lay ? { intro: lead(), read: lay.readEnd - lead(), end: lay.total - lay.readEnd, total: lay.total } : testSeconds(test);
+    renderScript();
+    $('testInfo').innerHTML = `<b style="color:#f3d79c">Video length ${mmss(d.total)}</b> = intro ${d.intro.toFixed(1)} s + reading ${mmss(d.read)} + end ${d.end.toFixed(1)} s<br>${test.group} · ${test.levels.length} levels joined · secret word "${test.secretCode || '—'}"`;
+  }
+  applyBottom();
+}
+
+
+function fillTests(filter) {
+  const sel = $('testSel');
+  sel.innerHTML = '';
+  const f = (filter || '').toLowerCase().trim();
+  let group = null, og = null;
+  for (const tt of tests) {
+    if (f && !(`${tt.name} ${tt.group} ${tt.bookName || ''} ${tt.secretCode || ''} ${tt.description || ''}`.toLowerCase().includes(f))) continue;
+    if (tt.group !== group) { group = tt.group; og = document.createElement('optgroup'); og.label = group; sel.appendChild(og); }
+    const o = document.createElement('option'); o.value = tt.id; o.textContent = `${mmss(testSeconds(tt).total)} · ${wordName(tt)}`; if (test && tt.id === test.id) o.selected = true;
+    og.appendChild(o);
+  }
+}
+
+function wire() {
+  wireScenes();
+  $('search').addEventListener('input', (e) => fillTests(e.target.value));
+  $('testSel').addEventListener('change', (e) => { test = tests.find((x) => x.id === e.target.value) || test; t = 0; set({ test: test.id }); });
+  $('colsSeg').addEventListener('click', (e) => { const v = Number(e.target.dataset.v); if (v) set({ cols: v }); });
+  $('paceMode').addEventListener('change', (e) => set({ paceMode: e.target.value, wpm: e.target.value === 'fixed' && lay ? lay.wpm : st.wpm }));
+  $('wpm').addEventListener('input', (e) => set({ wpm: Number(e.target.value) }));
+  for (const id of ['lvCount', 'lvFrom', 'lvTo']) $(id).addEventListener('change', (e) => { const v = Number(e.target.value); if (v > 0) set({ [id]: v }); });
+  $('introBold').addEventListener('input', (e) => set({ introBold: Number(e.target.value) }));
+  for (const id of ['demoSec', 'hopSec', 'goSec']) $(id).addEventListener('input', (e) => set({ [id]: Number(e.target.value) }));
+  $('hookSec').addEventListener('input', (e) => set({ hookSec: Number(e.target.value) }));
+  $('speed').addEventListener('input', (e) => set({ speed: Number(e.target.value) }));
+  $('leadIn').addEventListener('input', (e) => set({ leadIn: Number(e.target.value) }));
+  $('endHold').addEventListener('input', (e) => set({ endHold: Number(e.target.value) }));
+  $('zoom').addEventListener('input', (e) => set({ zoom: Number(e.target.value) }));
+  $('font').addEventListener('input', (e) => set({ font: Number(e.target.value) }));
+  for (const id of ['safeSide', 'safeTop']) $(id).addEventListener('input', (e) => set({ [id]: Number(e.target.value) }));
+  $('topBar').addEventListener('change', (e) => set({ topBar: e.target.checked }));
+  $('sound').addEventListener('change', (e) => set({ sound: e.target.checked }, { rebuild: false }));
+  for (const q of QI.QUIET_STYLES) { const o = document.createElement('option'); o.value = String(q.id); o.textContent = `${q.id} · ${q.name}: ${q.note}`; $('introStyle').appendChild(o); }
+  $('introStyle').addEventListener('change', (e) => set({ introStyle: Number(e.target.value) }));
+  $('intro').addEventListener('change', (e) => set({ intro: e.target.checked }));
+  $('introSec').addEventListener('input', (e) => set({ introSec: Number(e.target.value) }));
+  $('introSound').addEventListener('change', (e) => set({ introSound: e.target.checked }, { rebuild: false }));
+  $('title').addEventListener('input', (e) => { st.titles = { ...(st.titles || {}), [test.id]: e.target.value }; $('heading').textContent = titleFor(test); save(); });
+  $('bgSeg').addEventListener('click', (e) => { const v = e.target.dataset.v; if (v) set({ bg: v }, { rebuild: false }); });
+  $('faceOff').addEventListener('input', (e) => set({ faceOff: Number(e.target.value) || 0 }, { rebuild: false }));
+  for (const b of $('faceBox').querySelectorAll('[data-n]')) b.addEventListener('click', () => set({ faceOff: Math.round((Number(st.faceOff || 0) + Number(b.dataset.n)) * 1000) / 1000 }, { rebuild: false }));
+  $('faceY').addEventListener('input', (e) => set({ faceY: Number(e.target.value) }, { rebuild: false }));
+  $('faceZoom').addEventListener('input', (e) => set({ faceZoom: Number(e.target.value) }, { rebuild: false }));
+  $('faceMirror').addEventListener('change', (e) => set({ faceMirror: e.target.checked }, { rebuild: false }));
+  $('fps').addEventListener('change', (e) => set({ fps: Number(e.target.value) }, { rebuild: false }));
+  $('faceFile').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    $('faceName').textContent = `Uploading ${f.name} (${Math.round(f.size / 1e6)} MB)…`;
+    try {
+      const r = await fetch('/api/local-eye-jump-sim/face?name=' + encodeURIComponent(f.name), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'upload failed');
+      set({ faceFile: j.file }, { rebuild: false });
+    } catch (err) { $('faceName').textContent = 'Upload failed: ' + err.message; }
+  });
+  $('playBtn').addEventListener('click', () => setPlaying(!playing));
+  $('restartBtn').addEventListener('click', restart);
+  $('cleanBtn').addEventListener('click', toggleClean);
+  $('scrub').addEventListener('input', (e) => { scrubbing = true; t = Number(e.target.value) / 1000; render(); syncFace(true); });
+  $('scrub').addEventListener('change', () => { scrubbing = false; });
+  $('recBtn').addEventListener('click', startRecord);
+  addEventListener('keydown', (e) => {
+    if (e.target.closest('input[type=text], input[type=search], input[type=number], select')) return;
+    if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'r' || e.key === 'R') restart();
+    else if (e.key === 'h' || e.key === 'H' || (e.key === 'Escape' && document.body.classList.contains('clean'))) toggleClean();
+    else if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+  });
+}
+function toggleClean() { document.body.classList.toggle('clean'); fit(); }
+
+// ── export ──
+let recPoll = null;
+function recStatus(s) {
+  const busy = s && ['starting', 'recording', 'encoding', 'compositing', 'encoded', 'copying'].includes(s.state);
+  $('status').textContent = s && s.message ? s.message : '';
+  $('recBtn').disabled = !!busy;
+  clearTimeout(recPoll);
+  if (busy) recPoll = setTimeout(() => fetch('/api/local-eye-jump-sim/record').then((r) => r.json()).then(recStatus).catch(() => {}), 1000);
+}
+function startRecord() {
+  if (NOSAVE) { $('status').textContent = 'Recording is off on a ?nosave=1 page.'; return; }
+  setPlaying(false);
+  $('status').textContent = 'Starting…';
+  fetch('/api/local-eye-jump-sim/record', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(st) })
+    .then((r) => r.json()).then(recStatus).catch((e) => { $('status').textContent = 'Could not start: ' + e.message; });
+}
+
+// Recorder hooks: a virtual clock the script steps one video frame at a time.
+window.__recPlay = () => { window.__recDone = false; t = 0; render(true); };
+window.__recStep = (ms) => { t += ms / 1000; if (t > lay.total + 1e-9) { window.__recDone = true; return true; } render(); return false; };
+window.__recInfo = () => ({ total: lay.total, test: test && test.id, streaks: streakCues(), levels: levelUpCues(), intro: st.intro ? introPlanNow() : null });
+window.__recAudio = async (seconds, offset) => {
+  const times = streakCues();
+  const cues = st.intro && st.introSound ? I.introSoundTimes(introPlanNow()) : [];
+  const ups = levelUpCues();
+  if (!times.length && !cues.length && !ups.length) return null;
+  const rate = 48000;
+  const ab = await (await fetch('streak.wav')).arrayBuffer();
+  const ctx = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
+  const buf = await ctx.decodeAudioData(ab);
+  for (const s of times) { const at = s - offset; if (at < 0 || at >= seconds) continue; const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(at); }
+  for (const c of cues) { const at = c.t - offset; if (at < 0 || at >= seconds) continue; I.introSound(ctx, c.kind, c.n, at); }
+  for (const c of ups) { const at = c.t - offset; if (at < 0 || at >= seconds) continue; I.levelUpSound(ctx, c.level, at); }
+  const out = await ctx.startRendering();
+  const n = out.length, ch = [out.getChannelData(0), out.getChannelData(1)];
+  const view = new DataView(new ArrayBuffer(44 + n * 4));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); view.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 2, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 4, true); view.setUint16(32, 4, true); view.setUint16(34, 16, true); w(36, 'data'); view.setUint32(40, n * 4, true);
+  for (let i = 0, o = 44; i < n; i++) for (let c = 0; c < 2; c++, o += 2) view.setInt16(o, Math.max(-1, Math.min(1, ch[c][i])) * 0x7fff, true);
+  const bytes = new Uint8Array(view.buffer); let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+
+// ── boot ──
+async function boot() {
+  wire();
+  if (RECORD) document.body.classList.add('clean', 'rec');
+  const plateReady = new Promise((resolve) => { const img = new Image(); img.onload = () => { plate = img; resolve(); }; img.onerror = () => resolve(); img.src = 'art/eye-jump-advanced-1_desk-landscape.webp'; });
+  const saved = EMBED ? Promise.resolve({}) : fetch('/api/local-eye-jump-sim').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const list = fetch('../test-library/tests.json').then((r) => r.json());
+  const [, s, l] = await Promise.all([plateReady, saved, list, document.fonts.ready, ...['700 50px Inter', '600 50px Inter', '500 50px Inter', '400 50px Inter', '400 50px "Instrument Serif"', '700 50px "JetBrains Mono"'].map((f) => document.fonts.load(f).catch(() => {}))]);
+  st = { ...DEFAULTS, ...(s || {}) };
+  for (const k of ['demoSec', 'hopSec', 'goSec', 'introBold', 'hookSec', 'speed', 'lvCount', 'lvFrom', 'lvTo', 'introStyle', 'safeSide', 'safeTop', 'cycleSec', 'cols', 'wpm', 'leadIn', 'endHold', 'zoom', 'font', 'faceOff', 'faceY', 'faceZoom', 'fps', 'introSec']) if (Q.has(k)) st[k] = Number(Q.get(k));
+  for (const k of ['intro', 'introSound']) if (Q.has(k)) st[k] = Q.get(k) === '1';
+  for (const k of ['test', 'paceMode', 'bg', 'faceFile']) if (Q.has(k)) st[k] = Q.get(k);
+  if (Q.has('topBar')) st.topBar = Q.get('topBar') === '1';
+  tests = l;
+  $('search').placeholder = `Search ${tests.length} tests…`;
+  test = tests.find((x) => x.id === st.test) || tests[0];
+  st.test = test.id;
+  fillTests('');
+  rebuild();
+  if (Q.has('t')) t = Number(Q.get('t'));
+  render(true);
+  syncUi();
+  fit();
+  loadStreak();
+  await appImgsReady;
+  render(true);
+  if (EMBED) {
+    document.body.classList.add('clean'); fit();
+    window.__embedPlay = async () => {
+      // the phone lends its audio engine and recording bus, so the sounds land in its video
+      if (window.__audioCtx && audioCtx !== window.__audioCtx) { audioCtx = window.__audioCtx; streakBuf = null; loadStreak(); }
+      soundOut = null;
+      if (window.__audioOut && audioCtx) { soundOut = audioCtx.createGain(); soundOut.connect(audioCtx.destination); try { soundOut.connect(window.__audioOut); } catch (e) {} }
+      window.__recDone = false; t = 0; render(true); setPlaying(true);
+    };
+    window.__embedStop = () => { if (playing) setPlaying(false); };
+    window.__embedReady = true;
+  }
+  if (RECORD) setTimeout(() => { window.__recReady = true; }, 300);
+  else if (!EMBED) fetch('/api/local-eye-jump-sim/record').then((r) => r.json()).then(recStatus).catch(() => {});
+  if (LOOP_INTRO) { document.body.classList.add('clean'); fit(); setPlaying(true); }
+  window.__ready = true;
+}
+boot();
+</script>
+</body>
+</html>

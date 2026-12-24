@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eye Jump · intro picker</title>
+<style>
+  @font-face { font-family: 'Instrument Serif'; src: url(fonts/InstrumentSerif_400Regular.ttf); }
+  @font-face { font-family: 'Inter'; font-weight: 500; src: url(fonts/Inter_500Medium.ttf); }
+  body { margin: 0; background: #0c1214; color: #efe6d0; font: 500 14px Inter, sans-serif; }
+  header { padding: 22px 28px 6px; }
+  h1 { font: 400 34px 'Instrument Serif'; margin: 0; }
+  p { color: #8fa3a6; margin: 6px 0 0; }
+  .grid { display: flex; flex-wrap: wrap; gap: 22px; padding: 18px 28px 40px; }
+  .opt { width: 300px; }
+  iframe { width: 300px; height: 533px; border: 0; border-radius: 6px; background: #000; display: block; }
+  .name { margin-top: 10px; font: 400 24px 'Instrument Serif'; }
+  .note { color: #8fa3a6; font-size: 13px; line-height: 1.4; min-height: 36px; }
+  button { margin-top: 8px; width: 100%; background: #13201f; color: #efe6d0; border: 1px solid #24363a; border-radius: 8px; padding: 9px; font: 600 13px Inter; cursor: pointer; }
+  button.on { background: #d9a441; color: #11161a; border-color: #d9a441; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Eye Jump · intro and countdown</h1>
+  <p>Each one loops the intro with the test you have open in the builder. "Use this" saves it as the builder's intro.</p>
+</header>
+<div class="grid" id="grid"></div>
+<script type="module">
+import { QUIET_STYLES } from './intro-quiet.js';
+const opts = [{ id: 0, name: 'Bold (first version)', note: 'Headline slam, eyes, arrows, punchy numerals' }, ...QUIET_STYLES];
+const grid = document.getElementById('grid');
+let saved = await fetch('/api/local-eye-jump-sim').then((r) => r.json()).catch(() => ({}));
+function draw() {
+  grid.innerHTML = '';
+  for (const o of opts) {
+    const d = document.createElement('div'); d.className = 'opt';
+    d.innerHTML = `<iframe loading="lazy" src="index.html?loopintro=1&intro=1&introStyle=${o.id}"></iframe><div class="name">${o.id} · ${o.name}</div><div class="note">${o.note}</div><button>${(saved.introStyle || 0) === o.id ? 'In use' : 'Use this'}</button>`;
+    const b = d.querySelector('button'); if ((saved.introStyle || 0) === o.id) b.classList.add('on');
+    b.addEventListener('click', async () => {
+      saved = await fetch('/api/local-eye-jump-sim').then((r) => r.json()).catch(() => ({}));
+      saved.introStyle = o.id; saved.intro = true;
+      await fetch('/api/local-eye-jump-sim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(saved) });
+      for (const btn of grid.querySelectorAll('button')) { btn.classList.remove('on'); btn.textContent = 'Use this'; }
+      b.classList.add('on'); b.textContent = 'In use';
+    });
+    grid.appendChild(d);
+  }
+}
+draw();
+</script>
+</body>
+</html>

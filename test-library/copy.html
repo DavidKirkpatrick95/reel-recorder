@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copy script</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #000; color: #f2f2f2; font: 17px/1.6 'Helvetica Neue', Arial, sans-serif; padding: 16px; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font: 700 13px 'Menlo', monospace; letter-spacing: .2em; margin: 6px 0 12px; }
+  button { font: 13px 'Menlo', monospace; letter-spacing: .15em; color: #000; background: #ff2a2a; border: 0; border-radius: 8px; padding: 14px 20px; width: 100%; cursor: pointer; }
+  button[data-done="1"] { background: #f2f2f2; }
+  textarea { width: 100%; box-sizing: border-box; margin-top: 12px; min-height: 70vh; background: #0b0b0b; color: #f2f2f2; border: 1px solid #1f1f1f; border-radius: 8px; padding: 12px; font: 16px/1.6 'Helvetica Neue', Arial, sans-serif; }
+  a { color: #8a8a8a; font: 11px 'Menlo', monospace; letter-spacing: .15em; display: inline-block; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="name">LOADING…</h1>
+  <button id="copy" type="button">COPY SCRIPT</button>
+  <textarea id="out" readonly></textarea>
+  <a href="index.html">← ALL SCRIPTS</a>
+</div>
+<script>
+(function () {
+  var id = new URLSearchParams(location.search).get('id');
+  var lab = function (x) { x = String(x).toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
+  var out = document.getElementById('out'), btn = document.getElementById('copy');
+  fetch('tests.json').then(function (r) { return r.json(); }).then(function (rows) {
+    var t = rows.filter(function (x) { return x.id === id; })[0];
+    if (!t) { document.getElementById('name').textContent = 'SCRIPT NOT FOUND'; return; }
+    document.title = t.name;
+    document.getElementById('name').textContent = t.name.toUpperCase();
+    out.value = t.levels.map(function (l) { return lab(l.label) + ' ' + l.wpm + ' wpm\n' + l.text; }).join('\n\n');
+  });
+  btn.addEventListener('click', function () {
+    var done = function () { btn.setAttribute('data-done', '1'); btn.textContent = 'COPIED'; setTimeout(function () { btn.removeAttribute('data-done'); btn.textContent = 'COPY SCRIPT'; }, 1600); };
+    try { navigator.clipboard.writeText(out.value).then(done, function () { out.select(); document.execCommand('copy'); done(); }); }
+    catch (e) { out.select(); document.execCommand('copy'); done(); }
+  });
+})();
+</script>
+</body>
+</html>
