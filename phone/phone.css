@@ -271,3 +271,12 @@ iframe.prevstage { display: block; flex: 0 0 150px; width: 150px; height: 267px;
 .bedit .set { padding: 0; border: 0; background: none; }
 .hstyle { margin-top: 14px; display: grid; gap: 8px; }
 .hstyle > .h { display: flex; justify-content: space-between; }
+
+/* Have you read this book? — the answer buttons on the camera screen (not in the video) */
+.quizbtns { position: absolute; left: 16px; right: 16px; bottom: calc(var(--sab) + 124px); z-index: 11; display: flex; gap: 14px; }
+.quizbtns[hidden] { display: none; }
+.quizbtns button { flex: 1; height: 76px; border-radius: 22px; font: 400 36px/1 var(--head); letter-spacing: .04em; color: #fff; border: 3px solid rgba(255,255,255,.85); opacity: .4; transition: opacity .15s, transform .1s; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.quizbtns.live button { opacity: 1; }
+.quizbtns button:active { transform: scale(.95); }
+.qno { background: #c81e1e; }
+.qyes { background: #169c46; }

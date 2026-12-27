@@ -86,6 +86,7 @@ const TYPES = [
   { id: 'book', name: 'Pick a book', desc: 'Scroll the covers, choose the book, original or summary.' },
   { id: 'eye', name: 'Eye Jump Advanced', desc: 'The app game on top, word groups light up row by row.' },
   { id: 'fade', name: 'Fading text game', desc: 'Read before it burns: the passage fades as you go.' },
+  { id: 'quiz', name: 'Have you read this book?', desc: 'Your books spin and land one by one. Tap YES or NO; the covers stack up on the left.' },
 ];
 const defaultBox = () => ({ x: 0, y: BOX.top / H, w: 1 });
 const DEFAULTS = {
@@ -94,6 +95,7 @@ const DEFAULTS = {
   book:   { box: defaultBox(), theme: 'dark', speed: 1, countdown: true, strip: true },
   eye:    { layout: 'split', cols: 2, speed: 1, countdown: true, face: { x: 0.56, y: 0.6, w: 0.38 } },
   fade:   { layout: 'facebox', face: { x: 0.56, y: 0.62, w: 0.38 }, speed: 1, countdown: true },
+  quiz:   { box: { x: 0.2, y: BOX.top / H, w: 0.78 }, theme: 'dark', speed: 1, countdown: true, quizCount: 10, spinSec: 2.2, spinCps: 12, stackMode: 'all' },
 };
 const S = {
   type: null, group: null, idx: 0, version: 'original', settings: null,
@@ -101,13 +103,14 @@ const S = {
   mirror: true, facing: 'user',
 };
 const isBookType = () => S.type === 'random' || S.type === 'book';
+const isQuiz = () => S.type === 'quiz';
 /* Memory test: no reading. The covers spin, land on the book and hold it until you tap stop. */
 const isMemory = () => isBookType() && !!(S.settings && S.settings.memory);
 const MEMORY_HEAD = 'MEMORY TEST';
 /* The headline you set (empty = none). The memory test keeps its own. */
 function headText() {
   const st = S.settings || {}, v = isMemory() ? st.memHeadline : st.headline;
-  return (v == null ? (isMemory() ? MEMORY_HEAD : HEADLINE) : String(v)).trim();
+  return (v == null ? (isMemory() ? MEMORY_HEAD : isQuiz() ? QUIZ_HEAD : HEADLINE) : String(v)).trim();
 }
 /* Book spin: how long it spins, how fast covers fly past, how long the landed book stays. */
 function spinCfg() {
@@ -142,7 +145,7 @@ function groupsFor() {
   return [...first.filter(g => gs.includes(g)), ...gs.filter(g => !first.includes(g))];
 }
 const list = () => {
-  if (isBookType()) return DATA.books;
+  if (isBookType() || isQuiz()) return DATA.books;
   return pool().filter(x => x.group === S.group);
 };
 const current = () => list()[S.idx] || list()[0];
@@ -183,12 +186,13 @@ function typeIcon(id) {
     const pick = DATA.books.slice(id === 'book' ? 3 : 0, id === 'book' ? 6 : 3);
     return `<div class="ic"><div class="stack">${pick.map(b => `<img src="../burns-sim/covers/${DATA.covers[b.book]}" alt="">`).join('')}</div></div>`;
   }
+  if (id === 'quiz') return `<div class="ic"><div class="stack">${DATA.books.slice(6, 9).map(b => `<img src="../burns-sim/covers/${DATA.covers[b.book]}" alt="">`).join('')}</div></div>`;
   if (id === 'eye') return `<div class="ic eye"><div class="g">${'<i></i>'.repeat(4)}<i class="h"></i>${'<i></i>'.repeat(4)}</div></div>`;
   return `<div class="ic fade"><div class="l"><s>Read it</s> <s>before</s> it burns away</div></div>`;
 }
 function renderTypes() {
   const box = $('#types'); box.innerHTML = '';
-  const tags = { simple: `${DATA.scripts.length} scripts`, random: 'Book roulette', book: `${DATA.books.length} books`, eye: 'Game on top · you below', fade: 'You in a face box' };
+  const tags = { simple: `${DATA.scripts.length} scripts`, random: 'Book roulette', book: `${DATA.books.length} books`, eye: 'Game on top · you below', fade: 'You in a face box', quiz: `${DATA.books.length} books · YES or NO` };
   TYPES.forEach(t => {
     const b = el('button', 'type', `${typeIcon(t.id)}<div><b>${t.name}</b><p>${t.desc}</p><span class="tag">${tags[t.id]}</span></div><span class="chev" aria-hidden="true">›</span>`);
     b.addEventListener('click', async () => {
@@ -197,7 +201,7 @@ function renderTypes() {
       }
       S.type = t.id; S.version = 'original';
       S.group = groupsFor()[0];
-      S.idx = t.id === 'random' ? Math.floor(Math.random() * DATA.books.length) : 0;
+      S.idx = t.id === 'random' || t.id === 'quiz' ? Math.floor(Math.random() * DATA.books.length) : 0;
       if (t.id === 'fade') { const i = list().findIndex(x => /organic/.test(x.id)); if (i > 0) S.idx = i; }   // the organic cut (secret word) before the paid ad
       S.settings = loadSettings(t.id);
       S.justPicked = true;
@@ -243,6 +247,13 @@ function renderScript() {
     memoryToggle(p);
     versionSeg(p);
     requestAnimationFrame(() => row.children[S.idx]?.scrollIntoView({ inline: 'center', block: 'nearest' }));
+  } else if (isQuiz()) {
+    p.appendChild(el('div', 'lbl', `<span>Your books</span><span>${DATA.books.length} books</span>`));
+    const row = el('div', 'cards');
+    DATA.books.forEach(b => row.appendChild(el('div', 'cover', `<img loading="lazy" src="../burns-sim/covers/${DATA.covers[b.book]}" alt="${esc(b.book)}">`)));
+    p.appendChild(row);
+    const sl = slider('Books in the game', quizCount(), 3, Math.min(40, DATA.books.length), 1, v => { S.settings.quizCount = v; renderRead(false); }, v => v + ' books', 'new random picks each take');
+    sl.style.margin = '4px 16px 10px'; p.appendChild(sl);
   } else {
     const chips = el('div', 'chips');
     groupsFor().forEach(g => {
@@ -266,6 +277,7 @@ function renderScript() {
   renderRead(false);
 }
 function introSeg(p) {
+  if (isQuiz()) return;
   const box = el('div', 'set');
   const b = el('button', 'tog', `<span>Level intros<small>On: the script as written, with the "you're faster than most adults" lines. Off: those repeated lines come out and only the ideas, the story and the secret word stay.</small></span><i class="sw"></i>`);
   b.id = 'introTog';
@@ -302,6 +314,12 @@ function versionSeg(p) {
 }
 function renderRead(scrollTop) {
   const sc = current(), levels = levelsOf(sc), r = $('#readArea');
+  if (isQuiz()) {
+    const n = quizCount(), sec = Math.round(n * (spinCfg().ms / 1000 + 0.75 + 1.5) + 3.5);
+    r.innerHTML = `<div class="about"><b>Have you read this book?</b><br>${n} of your ${DATA.books.length} books, picked at random each take. Each one spins and lands; you tap YES or NO on the camera screen, a stamp lands on the cover and it flies onto the stack on the left. Ends on your score. About ${fmt(sec)} if you answer within a second or two.</div>`;
+    $('#approveMeta').innerHTML = `<em>Have you read this book?</em> · ${n} books`;
+    return;
+  }
   if (isMemory()) {
     const img = DATA.covers[sc.book] ? `<img src="../burns-sim/covers/${DATA.covers[sc.book]}" alt="" style="display:block;width:150px;margin:14px auto;border-radius:6px">` : '';
     r.innerHTML = `<div class="about"><b>Memory test · ${esc(sc.book)}</b><br>No words to read. In the video the covers spin and land on this book, then it stays on screen while you summarize it. Tap stop when you're done.</div>${img}`;
@@ -361,6 +379,7 @@ const WHY = {
   random: ['Covers, then the test', 'The covers spin inside the box and land on the book, then the words flash in the same box over you.'],
   book: ['Covers, then the test', 'The chosen book lands in the box, then the words flash in the same box over you.'],
   eye: ['Game on top, you below', 'The app\'s Eye Jump game fills the top half; you fill the bottom half. Or you sit in a face box you can move anywhere.'],
+  quiz: ['Spin, then YES or NO', 'Each spin lands on one of your books. Tap YES or NO on the camera screen (the buttons are not in the video): a stamp lands on the cover and it flies onto the stack on the left.'],
   fade: ['The real Burns game', 'The exact "Read before it burns" game from the app, with you in a face box. It records right here on your phone, game sounds and all, ready to save the moment you stop.'],
 };
 function opts(label, value, apply, choices, note) {
@@ -387,7 +406,7 @@ function renderLook() {
   const st = S.settings, w = isMemory() ? ['Memory test', 'The covers spin in the box and land on the book, then it holds there while you summarize it. Tap stop when you are done.'] : WHY[S.type], levels = levelsOf(current());
   $('#why').innerHTML = `<b>${w[0]}</b>${w[1]}<div class="pill"></div>`;
   const s = $('#settings'); s.innerHTML = '';
-  if (isBookType()) s.appendChild(headlineBox());
+  if (isBookType() || isQuiz()) s.appendChild(headlineBox());
   if (S.type === 'eye') {
     s.appendChild(opts('Where you are', st.layout, v => { st.layout = v; renderLook(); }, [['split', 'Bottom half', 'game on top'], ['facebox', 'Face box', 'move it anywhere']]));
     s.appendChild(opts('Columns', st.cols || 2, v => { st.cols = v; }, [[2, '2 per row', 'beginner, bigger words'], [3, '3 per row'], [4, '4 per row']]));
@@ -409,6 +428,14 @@ function renderLook() {
     s.appendChild(opts('Box style', st.theme, v => { st.theme = v; delete st.boxColor; delete st.textColor; renderLook(); }, [['dark', 'Black', 'viral look'], ['light', 'White'], ['clear', 'Clear']]));
     s.appendChild(borderPicker());
     s.appendChild(colorRow('Colours', [['boxColor', 'Box', st.theme === 'light' ? '#ffffff' : '#000000'], ['textColor', 'Words + headline', st.theme === 'light' ? '#000000' : '#ffffff'], ['barColor', 'Progress bar + book frame', '#d40000']]));
+    if (isQuiz()) {
+      const sc = spinCfg();
+      s.appendChild(slider('Spin length', sc.ms / 1000, 0.6, 30, 0.1, v => { st.spinSec = v; }, v => v.toFixed(1) + ' s', 'each book'));
+      s.appendChild(slider('Spin speed', st.spinCps != null ? st.spinCps : 10, 2, 30, 1, v => { st.spinCps = v; }, v => v + ' covers a second', ''));
+      s.appendChild(opts('Stack on the left', st.stackMode || 'all', v => { st.stackMode = v; }, [['all', 'Every book', 'with a ✓ or ✗'], ['yes', 'Only YES', 'a NO flies away']]));
+      s.appendChild(toggleRow('Box behind the covers', 'Off: the covers spin straight over your camera, no black box behind them', 'coverBox'));
+      s.appendChild(toggleRow('Click sound', 'A tick for every cover that flies past, in the video and out loud', 'click'));
+    }
     if (isBookType() && !isMemory()) s.appendChild(toggleRow('Covers spin first', S.type === 'random' ? 'The covers spin in the box and land on the book' : 'The chosen book lands in the box before level 1', 'strip'));
     if (isBookType()) {
       const sc = spinCfg();
@@ -419,10 +446,16 @@ function renderLook() {
       s.appendChild(toggleRow('Click sound', 'A tick for every cover that flies past, in the video and out loud', 'click'));
     }
   }
-  if (!isGameType() && !isBookType()) s.appendChild(headlineBox());
-  if (!isMemory() && S.type !== 'fade') s.appendChild(opts('Speed', st.speed, v => { st.speed = v; }, [[0.9, '−10%'], [1, 'As written'], [1.1, '+10%']], 'WPM on screen stays true'));
+  if (!isGameType() && !isBookType() && !isQuiz()) s.appendChild(headlineBox());
+  if (!isMemory() && S.type !== 'fade' && !isQuiz()) s.appendChild(opts('Speed', st.speed, v => { st.speed = v; }, [[0.9, '−10%'], [1, 'As written'], [1.1, '+10%']], 'WPM on screen stays true'));
   s.appendChild(toggleRow('3-second get-ready', '3 · 2 · 1 before recording starts, so you can get set. Not in the video.', 'countdown'));
   if (isGameType()) { drawPreview(); return; }   // the games carry their own intro and ending
+  if (isQuiz()) {
+    const eb = el('div', 'set', `<div class="h"><span>End screen</span><em>{yes} = books read · {n} = books in the game</em></div>`);
+    const ta = el('textarea', 'field'); ta.value = st.quizEnd != null ? st.quizEnd : QUIZ_END; ta.rows = 2;
+    ta.addEventListener('input', () => { st.quizEnd = ta.value; saveSettings(); drawPreview(); });
+    eb.appendChild(ta); s.appendChild(eb); drawPreview(); return;
+  }
   const ctaBox = el('div', 'set', `<div class="h"><span>End screen text</span><em>held 4 s</em></div>`);
   const ta = el('textarea', 'field'); ta.value = S.cta; ta.rows = 3;
   ta.addEventListener('input', () => { S.cta = ta.value; try { localStorage.setItem('phone-cta', S.cta); } catch {} });
@@ -539,6 +572,7 @@ function headlineBox() {
   reset.addEventListener('click', () => { delete st[key]; ta.value = headText(); saveSettings(); drawPreview(); });
   row.append(none, reset);
   box.append(ta, row);
+  box.appendChild(slider('Headline size', st.headScale || 1, 0.5, 1.8, 0.05, v => { st.headScale = v; }, v => Math.round(v * 100) + '%', 'any style'));
   box.appendChild(headStylePicker());
   return box;
 }
@@ -580,7 +614,6 @@ function headStylePicker() {
       const b = el('button', 'opt', lab); b.addEventListener('click', () => { st.headStyle = { ...headStyleOf(st), [key]: '' }; saveSettings(); renderLook(); }); offs.appendChild(b);
     });
     edit.appendChild(offs);
-    edit.appendChild(slider('Size', hs.size, 0.4, 1.4, 0.01, set('size'), v => Math.round(v * 100) + '%'));
     edit.appendChild(slider('Outline', hs.stroke, 0, 14, 0.5, set('stroke'), v => v ? v + ' px' : 'off'));
     edit.appendChild(slider('Glow', hs.glow, 0, 60, 1, set('glow'), v => v ? v + ' px' : 'off'));
     edit.appendChild(slider('Letter spacing', hs.letterSpacing, 0, 0.3, 0.01, set('letterSpacing'), v => v.toFixed(2) + ' em'));
@@ -615,7 +648,8 @@ function drawPreview() {
   drawFrame(ctx, tl, idleT(tl), null);
   const lv = levelsOf(current());
   const pill = $('#why .pill');
-  if (pill && isMemory()) pill.textContent = 'Memory test · until you tap stop';
+  if (pill && isQuiz()) pill.textContent = `${quizCount()} books · YES or NO after each spin`;
+  else if (pill && isMemory()) pill.textContent = 'Memory test · until you tap stop';
   else if (pill) pill.textContent = `${Math.round(lv[0].wpm * S.settings.speed)}→${Math.round(lv[lv.length - 1].wpm * S.settings.speed)} WPM · ${fmt(secondsOf(lv, S.settings.speed))}`;
 }
 $('#toCamera').addEventListener('click', () => go('record'));
@@ -641,6 +675,7 @@ function buildTimeline() {
   let t = 0;
   const push = (kind, dur, extra) => { segs.push({ kind, start: t, end: t + dur, ...extra }); t += dur; };
   const head = headText(), sc = spinCfg();
+  if (isQuiz()) return { segs: [{ kind: 'quiz', start: 0, end: Infinity }], total: Infinity, totalWords: 0, marks: [], levels: lv, head, quiz: true };
   if (isMemory()) {
     push('spin', sc.ms, { travel: sc.travel });
     push('hold', Infinity, { travel: sc.travel });
@@ -773,6 +808,7 @@ function drawFrame(ctx, tl, t, _now) {
   const seg = segAt(tl, t);
   if (S.type === 'eye') drawEye(ctx, tl, t, seg);
   else if (S.type === 'fade') drawFade(ctx, tl, t, seg);
+  else if (isQuiz()) { drawCamera(ctx, { x: 0, y: 0, w: W, h: H }); drawQuiz(ctx, tl, t); }
   else { drawCamera(ctx, { x: 0, y: 0, w: W, h: H }); drawBox(ctx, tl, t, seg); }
   ctx.restore();
 }
@@ -882,11 +918,18 @@ const HEAD_PRESETS = [
   ['stamp', 'Stamp', HS('stamp', { size: 0.78, font: "'Anton', sans-serif", color: '#ff2a2a', tilt: -4, boxed: true, letterSpacing: 0.06 })],
 ];
 const headStyleOf = st => st.headStyle || HEAD_PRESETS[0][2];
+/* the style with the headline-size slider applied (works on every style, Classic too) */
+/* headline over the covers: the headline-size slider gives it more (or less) of the box and moves the covers to fit */
+function headArea(r, st) {
+  const extra = Math.max(-0.1, Math.min(0.3, ((st.headScale || 1) - 1) * 0.22)) * r.h;
+  return { cy: r.y + r.h * 0.16 + extra / 2, maxH: r.h * 0.22 + extra, cr: { x: r.x, y: r.y + extra, w: r.w, h: r.h - extra } };
+}
+const headLook = st => { const hs = headStyleOf(st); return { ...hs, size: (hs.size || 1) * (st.headScale || 1) }; };
 const headWeight = f => (f.includes('Montserrat') ? 800 : f.includes('Rajdhani') ? 600 : 400);
 function loadHeadFont(hs) { return document.fonts.load(`${headWeight(hs.font)} 40px ${hs.font}`).catch(() => {}); }
 /* the headline block centred on cx, cy within maxW × maxH; start = size at 1080 wide */
 function drawHeadline(ctx, text, cx, cy, maxW, maxH, start, hs) {
-  if (!hs || hs.id === 'classic') { drawLines(ctx, fitBlock(ctx, text, px => `400 ${px}px ${FONT_HEAD}`, start, maxW, maxH), cx, cy); return; }
+  if (!hs || hs.id === 'classic') { drawLines(ctx, fitBlock(ctx, text, px => `400 ${px}px ${FONT_HEAD}`, Math.round(start * ((hs && hs.size) || 1)), maxW, maxH), cx, cy); return; }
   const tx = hs.uppercase ? String(text).toUpperCase() : String(text);
   const w8 = headWeight(hs.font), lineH = hs.highlight ? 1.25 : 1.1, pad = hs.boxed ? 0.82 : 1;
   const font = px => `${w8} ${px}px ${hs.font}`;
@@ -931,10 +974,11 @@ function drawBox(ctx, tl, t, seg) {
 
   if (seg.kind === 'spin' || seg.kind === 'hold') {
     // headline on top, covers sliding underneath and landing on the book (memory test: then it stays)
-    if (tl.head) drawHeadline(ctx, tl.head, cx, r.y + r.h * 0.16, innerW, r.h * 0.22, 96 * k, headStyleOf(st));
-    drawCovers(ctx, r, k, seg.kind === 'hold' ? 1 : (t - seg.start) / (seg.end - seg.start), seg.travel, !tl.head);
+    const ha = headArea(r, st), cr = tl.head ? ha.cr : r;
+    if (tl.head) drawHeadline(ctx, tl.head, cx, ha.cy, innerW, ha.maxH, 96 * k, headLook(st));
+    drawCovers(ctx, cr, k, seg.kind === 'hold' ? 1 : (t - seg.start) / (seg.end - seg.start), seg.travel, !tl.head);
   } else if (seg.kind === 'head') {
-    drawHeadline(ctx, tl.head, cx, cy, innerW, r.h * 0.8, 110 * k, headStyleOf(st));
+    drawHeadline(ctx, tl.head, cx, cy, innerW, r.h * 0.8, 110 * k, headLook(st));
   } else if (seg.kind === 'card') {
     const l = tl.levels[seg.li];
     ctx.fillStyle = soft;
@@ -985,7 +1029,7 @@ function coversPassed(tl, t) {
   if (seg.kind === 'hold') return seg.travel;
   return null;
 }
-function drawCovers(ctx, r, k, p, travelCovers = 26, big = false) {
+function drawCovers(ctx, r, k, p, travelCovers = 26, big = false, o = {}) {
   const ch = r.h * (big ? 0.8 : 0.6), cw = ch * 2 / 3, gap = 22 * k, y = r.y + (big ? r.h * 0.1 : r.h * 0.34);
   const ease = spinEase(p), step = cw + gap;
   const offset = travelCovers * step * (1 - ease);   // the strip slides this far before it lands
@@ -997,12 +1041,159 @@ function drawCovers(ctx, r, k, p, travelCovers = 26, big = false) {
     const book = stripBook(n);
     const img = loadCover(book.book);
     const centre = Math.abs(x + cw / 2 - cx) < cw / 2;
-    ctx.globalAlpha = centre ? 1 : 0.55;
+    if (centre && o.skip) continue;
+    ctx.globalAlpha = (centre ? 1 : 0.55) * (o.fade != null ? o.fade : 1);
     if (img && img.complete && img.naturalWidth) ctx.drawImage(img, x, y, cw, ch);
     else { ctx.fillStyle = '#222'; ctx.fillRect(x, y, cw, ch); }
   }
   ctx.globalAlpha = 1;
-  if (p >= 1 || ease > 0.995) { ctx.strokeStyle = S.settings.barColor || '#d40000'; ctx.lineWidth = 8 * k; ctx.strokeRect(cx - cw / 2 - 6 * k, y - 6 * k, cw + 12 * k, ch + 12 * k); }
+  if (!o.skip && (p >= 1 || ease > 0.995)) { ctx.strokeStyle = S.settings.barColor || '#d40000'; ctx.lineWidth = 8 * k; ctx.strokeRect(cx - cw / 2 - 6 * k, y - 6 * k, cw + 12 * k, ch + 12 * k); }
+}
+
+/* ───────────── "Have you read this book?": spin, land, YES or NO, the covers stack up on the left ───────────── */
+const QUIZ_HEAD = 'HAVE YOU READ\nTHIS BOOK?';
+const QUIZ_END = '{yes} / {n}\nBOOKS READ';
+const QUIZ_ANIM = 750, QUIZ_END_MS = 3500;
+const QZ = { order: [], round: 0, phase: 'idle', p0: 0, ans: [], passed: 0, stopping: false };
+function quizCount() { return Math.max(1, Math.min(DATA.books.length, Math.round((S.settings && S.settings.quizCount) || 10))); }
+function quizReset() {
+  const idx = DATA.books.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  Object.assign(QZ, { order: idx.slice(0, quizCount()), round: 0, phase: 'spin', p0: 0, ans: [], passed: 0, stopping: false });
+  stripOrder = null; S.idx = QZ.order[0]; quizButtons();
+}
+function quizStep(t) {
+  const sc = spinCfg();
+  if (QZ.phase === 'spin') {
+    const p = (t - QZ.p0) / sc.ms;
+    if (sc.click) { const pc = sc.travel * spinEase(p); clicksFor(QZ.passed, pc); QZ.passed = pc; }
+    if (p >= 1) { QZ.phase = 'wait'; QZ.p0 = t; quizButtons(); }
+  } else if (QZ.phase === 'anim' && t - QZ.p0 >= QUIZ_ANIM) {
+    if (QZ.ans.length < QZ.order.length) { QZ.round++; S.idx = QZ.order[QZ.round]; QZ.phase = 'spin'; QZ.p0 = t; QZ.passed = 0; }
+    else { QZ.phase = 'end'; QZ.p0 = t; }
+    quizButtons();
+  } else if (QZ.phase === 'end' && t - QZ.p0 >= QUIZ_END_MS && !QZ.stopping) { QZ.stopping = true; stopRecording(true); }
+}
+function quizAnswer(yes) {
+  if (!rec || !rec.t0) { toast('Start recording first, then answer after each spin'); return; }
+  if (QZ.phase !== 'wait') return;
+  QZ.ans.push({ bi: QZ.order[QZ.round], yes }); QZ.phase = 'anim'; QZ.p0 = performance.now() - rec.t0;
+  quizSound(yes); quizButtons();
+}
+function quizButtons() {
+  const b = $('#quizBtns'); if (!b) return;
+  b.hidden = !isQuiz();
+  b.classList.toggle('live', !!(rec && rec.t0 && QZ.phase === 'wait'));
+}
+/* a bright two-note ding for YES, a low buzz for NO, into the video and out loud */
+function quizSound(yes) {
+  const c = audioCtx(); if (!c) return;
+  const now = c.currentTime;
+  (yes ? [[880, 0], [1320, 0.09]] : [[170, 0], [128, 0.12]]).forEach(([f, d]) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = yes ? 'sine' : 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, now + d);
+    g.gain.exponentialRampToValueAtTime(yes ? 0.35 : 0.16, now + d + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + d + (yes ? 0.38 : 0.24));
+    o.connect(g); g.connect(c.destination); if (audio.bus) g.connect(audio.bus);
+    o.start(now + d); o.stop(now + d + 0.45);
+  });
+}
+/* where the n-th stacked cover sits: a pile down the left edge, each new cover over the bottom of the last so
+   every title and ✓/✗ stays in sight, squeezed to fit every book in the game */
+const STACK_TOP = 360;
+function stackSlot(i, n) {
+  const w = 170, h = 255, x = 26, bottom = H - 380;
+  const step = n > 1 ? Math.min(h * 0.6, (bottom - STACK_TOP - h) / (n - 1)) : 0;
+  return { x, y: STACK_TOP + i * step, w, h };
+}
+function landedRect(r, big) { const h = r.h * (big ? 0.8 : 0.6), w = h * 2 / 3; return { x: r.x + r.w / 2 - w / 2, y: r.y + (big ? r.h * 0.1 : r.h * 0.34), w, h }; }
+function drawCoverAt(ctx, book, x, y, w, h) {
+  const img = loadCover(book.book);
+  if (img && img.complete && img.naturalWidth) ctx.drawImage(img, x, y, w, h); else { ctx.fillStyle = '#222'; ctx.fillRect(x, y, w, h); }
+}
+function drawBadge(ctx, yes, cx, cy, rad) {
+  ctx.save(); ctx.shadowBlur = 0;
+  ctx.fillStyle = yes ? '#18a94e' : '#d62020'; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = rad * 0.2; ctx.stroke();
+  ctx.lineWidth = rad * 0.28; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  if (yes) { ctx.moveTo(cx - rad * 0.45, cy + rad * 0.02); ctx.lineTo(cx - rad * 0.1, cy + rad * 0.38); ctx.lineTo(cx + rad * 0.48, cy - rad * 0.36); }
+  else { const d = rad * 0.38; ctx.moveTo(cx - d, cy - d); ctx.lineTo(cx + d, cy + d); ctx.moveTo(cx + d, cy - d); ctx.lineTo(cx - d, cy + d); }
+  ctx.stroke(); ctx.restore();
+}
+/* the look-screen preview: the book landed, three books already on the stack */
+function quizSample() { const B = DATA.books; return [1, 2, 3].map((d, i) => ({ bi: (S.idx + d) % B.length, yes: i !== 2 })); }
+const easeIO = p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+function drawQuiz(ctx, tl, t) {
+  const st = S.settings, r = boxRect(), k = r.w / BOX.w, sc = spinCfg();
+  const preview = !(rec && rec.t0) || QZ.phase === 'idle';
+  const q = preview ? { phase: 'wait', p0: 0, ans: quizSample() } : QZ;
+  const n = preview ? quizCount() : QZ.order.length;
+  const onlyYes = st.stackMode === 'yes';
+  const dark = st.theme !== 'light', clear = st.theme === 'clear', ink = st.textColor || (dark ? '#ffffff' : '#000000');
+  const ha = headArea(r, st), cr = tl.head ? ha.cr : r;
+  const big = !tl.head, a = q.phase === 'anim' ? Math.min(1, (t - q.p0) / QUIZ_ANIM) : 0;
+  const yesN = q.ans.filter(x => x.yes).length;
+  // the box: headline on top, the covers spinning and landing underneath; the score at the end
+  ctx.save();
+  const bare = clear || (q.phase !== 'end' && !st.coverBox);
+  if (!bare) { ctx.fillStyle = st.boxColor || (dark ? '#000000' : '#ffffff'); ctx.fillRect(r.x, r.y, r.w, r.h); }
+  ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+  if (bare) { ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 18 * k; ctx.shadowOffsetY = 3 * k; }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ink;
+  const cx = r.x + r.w / 2, innerW = r.w * 0.9;
+  if (q.phase === 'end') {
+    const txt = String(st.quizEnd != null ? st.quizEnd : QUIZ_END).replace(/\{yes\}/g, yesN).replace(/\{no\}/g, q.ans.length - yesN).replace(/\{n\}/g, n);
+    drawLines(ctx, fitBlock(ctx, txt, px => `400 ${px}px ${FONT_HEAD}`, 150 * k, innerW, r.h * 0.8, 1.05), cx, r.y + r.h / 2, 1.05);
+  } else {
+    if (tl.head) drawHeadline(ctx, tl.head, cx, ha.cy, innerW, ha.maxH, 96 * k, headLook(st));
+    if (q.phase === 'spin') drawCovers(ctx, cr, k, (t - q.p0) / sc.ms, sc.travel, big);
+    else drawCovers(ctx, cr, k, 1, sc.travel, big, q.phase === 'anim' ? { skip: true, fade: 1 - a } : {});
+  }
+  ctx.restore();
+  if (!bare || clear) drawBorder(ctx, r, k, borderOf(st), t);
+  // the stack on the left
+  const flying = q.phase === 'anim' ? q.ans[q.ans.length - 1] : null;
+  const stacked = q.ans.filter(x => x !== flying && (!onlyYes || x.yes));
+  const slots = onlyYes ? n : n;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
+  stacked.forEach((x, i) => {
+    const s = stackSlot(i, slots);
+    drawCoverAt(ctx, DATA.books[x.bi], s.x, s.y, s.w, s.h);
+    if (!onlyYes) drawBadge(ctx, x.yes, s.x + s.w - 12, s.y + 26, 26);
+  });
+  ctx.restore();
+  if (q.ans.length && q.phase !== 'end') {
+    ctx.save(); ctx.font = `400 46px ${FONT_HEAD}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.fillStyle = '#ffffff';
+    const lab = onlyYes ? `READ ${yesN}` : `✓ ${yesN}   ✗ ${q.ans.length - yesN}`;
+    ctx.strokeText(lab, 28, STACK_TOP - 20); ctx.fillText(lab, 28, STACK_TOP - 20); ctx.restore();
+  }
+  // the answered cover: stamped YES or NO, then it flies to the stack (or off to the right when only YES stacks)
+  if (flying) {
+    const from = landedRect(cr, big), book = DATA.books[flying.bi];
+    const keep = !onlyYes || flying.yes;
+    const to = keep ? stackSlot(stacked.length, slots) : { x: W + 60, y: from.y + 260, w: from.w * 0.7, h: from.h * 0.7 };
+    const m = a < 0.35 ? 0 : easeIO((a - 0.35) / 0.65);
+    const x = from.x + (to.x - from.x) * m, y = from.y + (to.y - from.y) * m, w = from.w + (to.w - from.w) * m, h = from.h + (to.h - from.h) * m;
+    ctx.save();
+    ctx.globalAlpha = keep ? 1 : 1 - m * 0.9;
+    ctx.translate(x + w / 2, y + h / 2); ctx.rotate((keep ? -6 : 18) * m * Math.PI / 180);
+    ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
+    drawCoverAt(ctx, book, -w / 2, -h / 2, w, h);
+    // the stamp pops in over the cover, then shrinks into the badge
+    const pop = a < 0.18 ? easeIO(a / 0.18) * 1.15 : a < 0.3 ? 1.15 - (a - 0.18) / 0.12 * 0.15 : 1;
+    const rad = Math.max(24, (w * 0.3) * pop);
+    drawBadge(ctx, flying.yes, m > 0 ? (w / 2 - 12) * m : 0, m > 0 ? (-h / 2 + 26) * m : (-h * 0.08), m > 0 ? rad + (26 - (onlyYes ? 0 : 0) - rad) * m : rad);
+    if (a < 0.4) {
+      ctx.globalAlpha = Math.min(1, (0.4 - a) / 0.1);
+      ctx.font = `400 ${Math.round(w * 0.46 * pop)}px ${FONT_HEAD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = w * 0.045; ctx.strokeStyle = '#000'; ctx.fillStyle = flying.yes ? '#3dff7a' : '#ff4a4a';
+      ctx.strokeText(flying.yes ? 'YES' : 'NO', 0, h * 0.3); ctx.fillText(flying.yes ? 'YES' : 'NO', 0, h * 0.3);
+    }
+    ctx.restore();
+  }
 }
 
 /* Eye Jump: the paper sheet, word groups lighting up row by row */
@@ -1193,7 +1384,7 @@ let loop = 0, tlLive = null, rec = null;
 function enterRecord() {
   if (S.settings && S.settings.headStyle) loadHeadFont(S.settings.headStyle);
   const sc = current(), lv = levelsOf(sc);
-  $('#recInfo').textContent = isMemory() ? `${sc.book} · memory test · tap stop when done` : `${sc.book || sc.name} · ${lv.length} levels · ${fmt(secondsOf(lv, S.settings.speed))}`;
+  $('#recInfo').textContent = isQuiz() ? `Have you read this book? · ${quizCount()} books · YES or NO after each spin` : isMemory() ? `${sc.book} · memory test · tap stop when done` : `${sc.book || sc.name} · ${lv.length} levels · ${fmt(secondsOf(lv, S.settings.speed))}`;
   $('#cdToggle').setAttribute('aria-pressed', String(S.settings.countdown));
   $('#rec').classList.remove('rec-on');
   const movable = !(S.type === 'eye' && S.settings.layout === 'split');
@@ -1202,6 +1393,7 @@ function enterRecord() {
   h.textContent = isCutout() ? 'Green screen: drag yourself anywhere · pinch or pull the corner to resize' : S.type === 'eye' || S.type === 'fade' ? 'Drag your face box anywhere · pinch or pull the corner to resize' : 'Drag the box anywhere · pinch or pull the red corner to resize';
   h.classList.remove('off'); clearTimeout(enterRecord.t); enterRecord.t = setTimeout(() => h.classList.add('off'), 4000);
   tlLive = buildTimeline();
+  QZ.phase = 'idle'; quizButtons();
   let gf = $('#gameFrame');
   if (isGameType()) {
     const src = gameSrc();
@@ -1220,7 +1412,8 @@ function enterRecord() {
     else t = idleT(tlLive);   // idle: show a word so you can place the box
     drawFrame(ctx, tlLive, t);
     if (rec && rec.t0) {
-      if (spinCfg().click) { const pc = coversPassed(tlLive, t); clicksFor(rec.passed, pc); rec.passed = pc; }
+      if (isQuiz()) { quizStep(t); if (!rec) { loop = requestAnimationFrame(frame); return; } }
+      if (!isQuiz() && spinCfg().click) { const pc = coversPassed(tlLive, t); clicksFor(rec.passed, pc); rec.passed = pc; }
       $('#recTime').textContent = fmt(t / 1000);
       if (rec.fade) {
         const gw = $('#gameFrame')?.contentWindow;
@@ -1301,6 +1494,8 @@ $('#cdToggle').addEventListener('click', () => { S.settings.countdown = !S.setti
 $('#flip').addEventListener('click', () => { if (rec) return; S.facing = S.facing === 'user' ? 'environment' : 'user'; startCamera(); });
 $('#recBack').addEventListener('click', () => { if (rec) { stopRecording(false); toast('Recording cancelled'); } else history.back(); });
 $('#recBtn').addEventListener('click', () => { if (rec) { rec.byTap = true; stopRecording(true); } else beginRecording(); });
+$('#qYes').addEventListener('click', () => quizAnswer(true));
+$('#qNo').addEventListener('click', () => quizAnswer(false));
 
 function pickMime() {
   const opts = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
@@ -1311,7 +1506,8 @@ async function beginRecording() {
   tlLive = buildTimeline();
   rec = { t0: 0, chunks: [], recorder: null, timers: [], passed: 0 };
   audioCtx();   // unlock sound on this tap (iPhone needs a tap)
-  if (isBookType()) { toast('Loading covers…'); await coversCap(); if (!rec) return; }
+  if (isBookType() || isQuiz()) { toast('Loading covers…'); await coversCap(); if (!rec) return; }
+  if (isQuiz()) quizReset();
   $('#rec').classList.add('rec-on');
   try { rec.wake = await navigator.wakeLock?.request('screen'); } catch {}
   if (isGameType()) {
@@ -1370,7 +1566,7 @@ async function beginRecording() {
 }
 function stopRecording(keep) {
   const r = rec; if (!r) return;
-  rec = null;
+  rec = null; quizButtons();
   if (r.fade) { try { $('#gameFrame')?.contentWindow.__embedStop?.(); } catch {} }
   r.timers.forEach(clearTimeout);
   $('#count').classList.remove('on'); $('#rec').classList.remove('rec-on');
@@ -1509,7 +1705,7 @@ async function boot() {
   showUnsaved();
   history.replaceState(null, '', '#type');
   // expose for checks
-  window.__phone = { S, groupPx, fitOne, buildTimeline, segAt, BOX, W, H, audio, cam, drawBox, loadHeadFont, headStyleOf };
+  window.__phone = { S, QZ, quizAnswer, quizReset, groupPx, fitOne, buildTimeline, segAt, BOX, W, H, audio, cam, drawBox, loadHeadFont, headStyleOf };
 }
 boot();
 })();
