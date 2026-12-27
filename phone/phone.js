@@ -42,6 +42,13 @@ function loadCover(name) {
   if (!coverImg[name]) { const i = new Image(); i.src = '../burns-sim/covers/' + DATA.covers[name]; coverImg[name] = i; }
   return coverImg[name];
 }
+/* every cover downloaded and decoded before any spin, so none flies past as a grey box */
+function coversReady() {
+  if (!DATA.books.length) return Promise.resolve();
+  if (!DATA.coversReady) DATA.coversReady = Promise.all(DATA.books.map(b => { const i = loadCover(b.book); return i ? (i.decode ? i.decode() : Promise.resolve()).catch(() => {}) : null; }));
+  return DATA.coversReady;
+}
+const coversCap = (ms = 6000) => Promise.race([coversReady(), new Promise(r => setTimeout(r, ms))]);
 async function loadBurns() {
   if (DATA.burns) return;
   const tests = await fetch('../burns-sim/tests.json').then(r => r.json());
@@ -63,6 +70,7 @@ async function loadData() {
   all.filter(x => x.group === 'Book summary tests' && x.book).forEach(x => { summaries[x.book] = x.levels; });
   DATA.books = all.filter(x => x.group === 'Book tests' && x.book && covers[x.book]).map(x => ({ ...x, summary: summaries[x.book] || null }));
   DATA.books.sort((a, b) => a.book.localeCompare(b.book));
+  coversReady();
   DATA.scripts = all.filter(x => x.group !== 'Book tests' && x.group !== 'Book summary tests');
   const order = ['Posted tests (proven)', 'Top script videos', 'Your scripts', 'Pasted this month', 'Eye Jump tests', 'Game tests'];
   DATA.groups = [...new Set(DATA.scripts.map(x => x.group))].sort((a, b) => {
@@ -208,6 +216,8 @@ function renderScript() {
     p.innerHTML = `<div class="roul" id="roul"><div class="track"></div><div class="pin"></div></div>
       <div class="spinrow"><div class="now" id="rnow"></div><button class="chip" id="respin">↻ Spin again</button></div>`;
     $('#respin').addEventListener('click', () => spin(true));
+    const sl = slider('Spin length', spinCfg().ms / 1000, 0.6, 30, 0.1, v => { S.settings.spinSec = v; }, v => v.toFixed(1) + ' s', '');
+    sl.style.margin = '4px 16px 10px'; p.appendChild(sl);
     p.appendChild(el('div', 'lbl', `<span>Or choose the book it lands on</span><span>${DATA.books.length} books</span>`));
     const row = el('div', 'cards'); row.id = 'landRow';
     DATA.books.forEach((b, i) => {
@@ -312,7 +322,8 @@ function renderRead(scrollTop) {
   $('#approveMeta').innerHTML = `<em>${esc(sc.book || sc.name)}</em> · ${levels.length} levels · ${fmt(total)}`;
   if (scrollTop) $('#scriptScroll').scrollTo({ top: 0, behavior: 'smooth' });
 }
-function spin(animate, target) {
+async function spin(animate, target) {
+  if (animate) { const rn = $('#rnow'); if (rn) rn.textContent = 'Loading covers…'; await coversCap(); }
   const roul = $('#roul'); if (!roul) return;
   const track = roul.querySelector('.track');
   const B = DATA.books;
@@ -401,7 +412,7 @@ function renderLook() {
     if (isBookType() && !isMemory()) s.appendChild(toggleRow('Covers spin first', S.type === 'random' ? 'The covers spin in the box and land on the book' : 'The chosen book lands in the box before level 1', 'strip'));
     if (isBookType()) {
       const sc = spinCfg();
-      s.appendChild(slider('Spin length', sc.ms / 1000, 0.6, 10, 0.1, v => { st.spinSec = v; }, v => v.toFixed(1) + ' s', ''));
+      s.appendChild(slider('Spin length', sc.ms / 1000, 0.6, 30, 0.1, v => { st.spinSec = v; }, v => v.toFixed(1) + ' s', ''));
       s.appendChild(slider('Spin speed', st.spinCps != null ? st.spinCps : 10, 2, 30, 1, v => { st.spinCps = v; }, v => v + ' covers a second', ''));
       if (!isMemory()) s.appendChild(slider('Book stays after landing', sc.landMs / 1000, 0, 10, 0.1, v => { st.landSec = v; }, v => v.toFixed(1) + ' s', ''));
       s.appendChild(toggleRow('Box behind the covers', 'Off: the covers spin straight over your camera, no black box behind them', 'coverBox'));
@@ -710,6 +721,18 @@ function fitOne(ctx, text, font, start, maxW) {
   const w = ctx.measureText(text).width;
   return w <= maxW ? start : Math.floor(start * maxW / w);
 }
+/* Several words per flash: one size for the whole level, the largest at which its longest group still fits
+   one line, so the words never jump between big and small (the main tool does the same, referenceFlash). */
+function groupPx(ctx, tl, li, k, maxW) {
+  const key = li + '|' + Math.round(maxW) + '|' + k;
+  const cache = tl.groupPx || (tl.groupPx = {});
+  if (cache[key]) return cache[key];
+  const font = p => `700 ${p}px ${FONT_WORD}`;
+  let px = 96 * k;
+  for (const s of tl.segs) if (s.kind === 'word' && s.group && s.li === li) px = Math.min(px, fitOne(ctx, s.text, font, px, maxW));
+  if (document.fonts.check(font(20))) cache[key] = px;   // measure again once the font has loaded
+  return px;
+}
 /* Wrap `text` (with \n as forced breaks) to `maxW`, shrinking until the block fits `maxH`. */
 function fitBlock(ctx, text, font, start, maxW, maxH, lineH = 1.08) {
   for (let px = start; px >= 10; px = Math.floor(px * 0.94)) {
@@ -926,7 +949,7 @@ function drawBox(ctx, tl, t, seg) {
     ctx.font = `400 ${fitOne(ctx, lab, px => `400 ${px}px ${FONT_WORD}`, 26 * k, innerW)}px ${FONT_WORD}`;
     ctx.fillText(lab, cx, r.y + r.h * 0.82);
   } else if (seg.kind === 'word') {
-    const px = fitOne(ctx, seg.text, p => `700 ${p}px ${FONT_WORD}`, 96 * k, innerW);
+    const px = seg.group ? groupPx(ctx, tl, seg.li, k, innerW) : fitOne(ctx, seg.text, p => `700 ${p}px ${FONT_WORD}`, 96 * k, innerW);
     ctx.font = `700 ${px}px ${FONT_WORD}`;
     ctx.fillText(seg.text, cx, r.y + r.h * 0.45);
   } else if (seg.kind === 'end') {
@@ -1288,6 +1311,7 @@ async function beginRecording() {
   tlLive = buildTimeline();
   rec = { t0: 0, chunks: [], recorder: null, timers: [], passed: 0 };
   audioCtx();   // unlock sound on this tap (iPhone needs a tap)
+  if (isBookType()) { toast('Loading covers…'); await coversCap(); if (!rec) return; }
   $('#rec').classList.add('rec-on');
   try { rec.wake = await navigator.wakeLock?.request('screen'); } catch {}
   if (isGameType()) {
@@ -1485,7 +1509,7 @@ async function boot() {
   showUnsaved();
   history.replaceState(null, '', '#type');
   // expose for checks
-  window.__phone = { S, buildTimeline, segAt, BOX, W, H, audio, cam, drawBox, loadHeadFont, headStyleOf };
+  window.__phone = { S, groupPx, fitOne, buildTimeline, segAt, BOX, W, H, audio, cam, drawBox, loadHeadFont, headStyleOf };
 }
 boot();
 })();
