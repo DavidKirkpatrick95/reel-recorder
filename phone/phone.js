@@ -432,6 +432,10 @@ function renderLook() {
       const sc = spinCfg();
       s.appendChild(slider('Spin length', sc.ms / 1000, 0.6, 30, 0.1, v => { st.spinSec = v; }, v => v.toFixed(1) + ' s', 'each book'));
       s.appendChild(slider('Spin speed', st.spinCps != null ? st.spinCps : 10, 2, 30, 1, v => { st.spinCps = v; }, v => v + ' covers a second', ''));
+      s.appendChild(slider('YES / NO size', st.btnScale || 1, 0.6, 1.8, 0.05, v => { st.btnScale = v; }, v => Math.round(v * 100) + '%', 'drag them on the camera screen'));
+      const rs = el('div', 'set'); const rb = el('button', 'opt', 'Headline and YES / NO back to where they started');
+      rb.addEventListener('click', () => { delete st.headPos; delete st.btnPos; saveSettings(); drawPreview(); toast('Back to the start positions'); });
+      rs.appendChild(rb); s.appendChild(rs);
       s.appendChild(opts('Stack on the left', st.stackMode || 'all', v => { st.stackMode = v; }, [['all', 'Every book', 'with a ✓ or ✗'], ['yes', 'Only YES', 'a NO flies away']]));
       s.appendChild(toggleRow('Box behind the covers', 'Off: the covers spin straight over your camera, no black box behind them', 'coverBox'));
       s.appendChild(toggleRow('Click sound', 'A tick for every cover that flies past, in the video and out loud', 'click'));
@@ -572,7 +576,7 @@ function headlineBox() {
   reset.addEventListener('click', () => { delete st[key]; ta.value = headText(); saveSettings(); drawPreview(); });
   row.append(none, reset);
   box.append(ta, row);
-  box.appendChild(slider('Headline size', st.headScale || 1, 0.5, 1.8, 0.05, v => { st.headScale = v; }, v => Math.round(v * 100) + '%', 'any style'));
+  box.appendChild(slider('Headline size', st.headScale || 1, 0.5, 2.5, 0.05, v => { st.headScale = v; }, v => Math.round(v * 100) + '%', 'any style'));
   box.appendChild(headStylePicker());
   return box;
 }
@@ -1080,10 +1084,35 @@ function quizAnswer(yes) {
   QZ.ans.push({ bi: QZ.order[QZ.round], yes }); QZ.phase = 'anim'; QZ.p0 = performance.now() - rec.t0;
   quizSound(yes); quizButtons();
 }
-function quizButtons() {
-  const b = $('#quizBtns'); if (!b) return;
-  b.hidden = !isQuiz();
-  b.classList.toggle('live', !!(rec && rec.t0 && QZ.phase === 'wait'));
+function quizButtons() { const g = $('#grabBtns'); if (g) g.classList.toggle('live', !!(rec && rec.t0 && QZ.phase === 'wait')); }
+/* the headline floats free over the camera (drag it anywhere); YES / NO sit under the covers, in the video too */
+function quizHeadPos(st, r) { return st.headPos ? { x: st.headPos.x * W, y: st.headPos.y * H } : { x: r.x + r.w / 2, y: Math.max(230, r.y - 215) }; }
+function quizHeadW(p) { return Math.min(W * 0.96, 2 * Math.min(p.x, W - p.x) - 30); }
+function quizHeadRect(st, r) { const p = quizHeadPos(st, r), h = Math.min(760, 400 * (st.headScale || 1)), w = quizHeadW(p); return { x: p.x - w / 2, y: p.y - h / 2, w, h }; }
+const QB = { w: 230, h: 96, gap: 28 };
+function quizBtnRects(st, r) {
+  const c = st.btnPos ? { x: st.btnPos.x * W, y: st.btnPos.y * H } : { x: r.x + r.w / 2, y: Math.min(H - 300, r.y + r.h + 85) };
+  const k = st.btnScale || 1, w = QB.w * k, h = QB.h * k, g = QB.gap * k;
+  return { no: { x: c.x - g / 2 - w, y: c.y - h / 2, w, h }, yes: { x: c.x + g / 2, y: c.y - h / 2, w, h }, all: { x: c.x - g / 2 - w, y: c.y - h / 2, w: 2 * w + g, h }, c };
+}
+function drawQuizButtons(ctx, st, r, q, t) {
+  if (q.phase === 'end') return;
+  const R = quizBtnRects(st, r), live = q.phase === 'wait';
+  const last = q.phase === 'anim' ? q.ans[q.ans.length - 1] : null, pa = last ? Math.min(1, (t - q.p0) / 300) : 1;
+  [['no', '✗ NO', '#c81e1e'], ['yes', '✓ YES', '#169c46']].forEach(([key, lab, col]) => {
+    const b = R[key], pressed = !!last && last.yes === (key === 'yes') && pa < 1, sc = pressed ? 0.88 + 0.12 * pa : 1;
+    ctx.save();
+    ctx.globalAlpha = live || pressed ? 1 : 0.6;
+    ctx.translate(b.x + b.w / 2, b.y + b.h / 2); ctx.scale(sc, sc);
+    ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 5;
+    ctx.fillStyle = col; rr(ctx, -b.w / 2, -b.h / 2, b.w, b.h, b.h * 0.3); ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.lineWidth = Math.max(3, b.h * 0.05); ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    if (pressed) { ctx.fillStyle = `rgba(255,255,255,${(0.45 * (1 - pa)).toFixed(3)})`; ctx.fill(); }
+    ctx.fillStyle = '#ffffff'; ctx.font = `400 ${Math.round(b.h * 0.55)}px ${FONT_HEAD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(lab, 0, b.h * 0.04);
+    ctx.restore();
+  });
 }
 /* a bright two-note ding for YES, a low buzz for NO, into the video and out loud */
 function quizSound(yes) {
@@ -1131,8 +1160,8 @@ function drawQuiz(ctx, tl, t) {
   const n = preview ? quizCount() : QZ.order.length;
   const onlyYes = st.stackMode === 'yes';
   const dark = st.theme !== 'light', clear = st.theme === 'clear', ink = st.textColor || (dark ? '#ffffff' : '#000000');
-  const ha = headArea(r, st), cr = tl.head ? ha.cr : r;
-  const big = !tl.head, a = q.phase === 'anim' ? Math.min(1, (t - q.p0) / QUIZ_ANIM) : 0;
+  const cr = r;
+  const big = true, a = q.phase === 'anim' ? Math.min(1, (t - q.p0) / QUIZ_ANIM) : 0;
   const yesN = q.ans.filter(x => x.yes).length;
   // the box: headline on top, the covers spinning and landing underneath; the score at the end
   ctx.save();
@@ -1146,12 +1175,18 @@ function drawQuiz(ctx, tl, t) {
     const txt = String(st.quizEnd != null ? st.quizEnd : QUIZ_END).replace(/\{yes\}/g, yesN).replace(/\{no\}/g, q.ans.length - yesN).replace(/\{n\}/g, n);
     drawLines(ctx, fitBlock(ctx, txt, px => `400 ${px}px ${FONT_HEAD}`, 150 * k, innerW, r.h * 0.8, 1.05), cx, r.y + r.h / 2, 1.05);
   } else {
-    if (tl.head) drawHeadline(ctx, tl.head, cx, ha.cy, innerW, ha.maxH, 96 * k, headLook(st));
     if (q.phase === 'spin') drawCovers(ctx, cr, k, (t - q.p0) / sc.ms, sc.travel, big);
     else drawCovers(ctx, cr, k, 1, sc.travel, big, q.phase === 'anim' ? { skip: true, fade: 1 - a } : {});
   }
   ctx.restore();
   if (!bare || clear) drawBorder(ctx, r, k, borderOf(st), t);
+  if (tl.head) {
+    const hp = quizHeadPos(st, r);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 4;
+    ctx.fillStyle = st.textColor || '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    drawHeadline(ctx, tl.head, hp.x, hp.y, quizHeadW(hp), Math.min(760, 400 * (st.headScale || 1)), 210, headLook(st));
+    ctx.restore();
+  }
   // the stack on the left
   const flying = q.phase === 'anim' ? q.ans[q.ans.length - 1] : null;
   const stacked = q.ans.filter(x => x !== flying && (!onlyYes || x.yes));
@@ -1170,6 +1205,7 @@ function drawQuiz(ctx, tl, t) {
     const lab = onlyYes ? `READ ${yesN}` : `✓ ${yesN}   ✗ ${q.ans.length - yesN}`;
     ctx.strokeText(lab, 28, STACK_TOP - 20); ctx.fillText(lab, 28, STACK_TOP - 20); ctx.restore();
   }
+  drawQuizButtons(ctx, st, r, q, t);
   // the answered cover: stamped YES or NO, then it flies to the stack (or off to the right when only YES stacks)
   if (flying) {
     const from = landedRect(cr, big), book = DATA.books[flying.bi];
@@ -1326,11 +1362,14 @@ function audioCtx() {
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2);
     audio.buf = b;
   }
+  // iPhone: keep the clicks audible with the ring/silent switch on silent (Safari 16.4+)
+  try { if (navigator.audioSession && !cam.mic && navigator.audioSession.type !== 'play-and-record') navigator.audioSession.type = 'playback'; } catch {}
   if (audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
   return audio.ctx;
 }
 function tick(gain = 0.7) {
   const c = audioCtx(); if (!c || gain <= 0) return;
+  audio.ticks = (audio.ticks || 0) + 1;
   const src = c.createBufferSource(); src.buffer = audio.buf;
   const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2100; f.Q.value = 0.9;
   const a = c.createGain(); a.gain.value = gain;
@@ -1390,7 +1429,7 @@ function enterRecord() {
   const movable = !(S.type === 'eye' && S.settings.layout === 'split');
   $('#grab').style.display = movable ? '' : 'none';
   const h = $('#hint'); h.style.display = movable ? '' : 'none';
-  h.textContent = isCutout() ? 'Green screen: drag yourself anywhere · pinch or pull the corner to resize' : S.type === 'eye' || S.type === 'fade' ? 'Drag your face box anywhere · pinch or pull the corner to resize' : 'Drag the box anywhere · pinch or pull the red corner to resize';
+  h.textContent = isQuiz() ? 'Drag the headline, the box or YES / NO anywhere · tap YES or NO while recording' : isCutout() ? 'Green screen: drag yourself anywhere · pinch or pull the corner to resize' : S.type === 'eye' || S.type === 'fade' ? 'Drag your face box anywhere · pinch or pull the corner to resize' : 'Drag the box anywhere · pinch or pull the red corner to resize';
   h.classList.remove('off'); clearTimeout(enterRecord.t); enterRecord.t = setTimeout(() => h.classList.add('off'), 4000);
   tlLive = buildTimeline();
   QZ.phase = 'idle'; quizButtons();
@@ -1447,6 +1486,51 @@ function placeGrab() {
   const fit = $('#stageFit'), g = $('#grab'), s = fit.clientWidth / W;
   const r = movableRect();
   g.style.left = r.x * s + 'px'; g.style.top = r.y * s + 'px'; g.style.width = r.w * s + 'px'; g.style.height = r.h * s + 'px';
+  placeQuizGrabs();
+}
+/* Have you read this book?: drag the headline or the YES / NO pair anywhere (not while recording); tap YES or NO to answer */
+function placeQuizGrabs() {
+  const fit = $('#stageFit'); if (!fit) return;
+  let gh = $('#grabHead'), gb = $('#grabBtns');
+  if (!gh) { gh = el('div', 'qgrab'); gh.id = 'grabHead'; gh.setAttribute('aria-label', 'Headline: drag to move'); fit.appendChild(gh); quizDrag(gh, 'head'); }
+  if (!gb) { gb = el('div', 'qgrab qbtns'); gb.id = 'grabBtns'; gb.setAttribute('aria-label', 'YES and NO: tap to answer, drag to move'); fit.appendChild(gb); quizDrag(gb, 'btns'); }
+  const on = isQuiz() && S.settings;
+  gh.style.display = on && headText() ? '' : 'none'; gb.style.display = on ? '' : 'none';
+  if (!on) return;
+  const s = fit.clientWidth / W, r = boxRect();
+  const put = (e, q) => { e.style.left = q.x * s + 'px'; e.style.top = q.y * s + 'px'; e.style.width = q.w * s + 'px'; e.style.height = q.h * s + 'px'; };
+  put(gh, quizHeadRect(S.settings, r)); put(gb, quizBtnRects(S.settings, r).all);
+}
+function quizDrag(elm, kind) {
+  let d = null;
+  elm.addEventListener('pointerdown', e => {
+    e.stopPropagation(); elm.setPointerCapture(e.pointerId);
+    const r = boxRect(), s = $('#stageFit').clientWidth / W;
+    const c = kind === 'head' ? quizHeadPos(S.settings, r) : quizBtnRects(S.settings, r).c;
+    d = { x: e.clientX, y: e.clientY, c, s, moved: false };
+    if (!rec) { elm.classList.add('dragging'); $('#hint').classList.add('off'); }
+  });
+  elm.addEventListener('pointermove', e => {
+    if (!d || rec) return;
+    const dx = (e.clientX - d.x) / d.s, dy = (e.clientY - d.y) / d.s;
+    if (!d.moved && Math.hypot(dx, dy) < 14) return;
+    d.moved = true;
+    const p = { x: Math.max(0.04, Math.min(0.96, (d.c.x + dx) / W)), y: Math.max(0.03, Math.min(0.97, (d.c.y + dy) / H)) };
+    if (kind === 'head') S.settings.headPos = p; else S.settings.btnPos = p;
+    placeQuizGrabs();
+  });
+  const end = e => {
+    if (!d) return;
+    elm.classList.remove('dragging');
+    if (d.moved) saveSettings();
+    else if (kind === 'btns') {
+      const R = quizBtnRects(S.settings, boxRect()), box = $('#stageFit').getBoundingClientRect();
+      quizAnswer((e.clientX - box.left) / d.s >= R.c.x);
+    }
+    d = null;
+  };
+  elm.addEventListener('pointerup', end);
+  elm.addEventListener('pointercancel', () => { elm.classList.remove('dragging'); d = null; });
 }
 (function draggable() {
   const g = $('#grab'), handle = $('#handle'), pts = new Map(); let start = null;
@@ -1494,8 +1578,6 @@ $('#cdToggle').addEventListener('click', () => { S.settings.countdown = !S.setti
 $('#flip').addEventListener('click', () => { if (rec) return; S.facing = S.facing === 'user' ? 'environment' : 'user'; startCamera(); });
 $('#recBack').addEventListener('click', () => { if (rec) { stopRecording(false); toast('Recording cancelled'); } else history.back(); });
 $('#recBtn').addEventListener('click', () => { if (rec) { rec.byTap = true; stopRecording(true); } else beginRecording(); });
-$('#qYes').addEventListener('click', () => quizAnswer(true));
-$('#qNo').addEventListener('click', () => quizAnswer(false));
 
 function pickMime() {
   const opts = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];

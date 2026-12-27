@@ -280,3 +280,8 @@ iframe.prevstage { display: block; flex: 0 0 150px; width: 150px; height: 267px;
 .quizbtns button:active { transform: scale(.95); }
 .qno { background: #c81e1e; }
 .qyes { background: #169c46; }
+
+/* drag targets for the game's headline and YES / NO (dashed until you record) */
+.qgrab { position: absolute; z-index: 6; touch-action: none; border: 2px dashed rgba(255,255,255,.5); border-radius: 12px; }
+.qgrab.dragging { border-color: #fff; }
+#rec.rec-on .qgrab { border-color: transparent; }
