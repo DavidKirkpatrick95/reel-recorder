@@ -432,8 +432,16 @@ function renderLook() {
       const sc = spinCfg();
       s.appendChild(slider('Spin length', sc.ms / 1000, 0.6, 30, 0.1, v => { st.spinSec = v; }, v => v.toFixed(1) + ' s', 'each book'));
       s.appendChild(slider('Spin speed', st.spinCps != null ? st.spinCps : 10, 2, 30, 1, v => { st.spinCps = v; }, v => v + ' covers a second', ''));
-      s.appendChild(slider('YES / NO size', st.btnScale || 1, 0.6, 1.8, 0.05, v => { st.btnScale = v; }, v => Math.round(v * 100) + '%', 'drag them on the camera screen'));
-      const rs = el('div', 'set'); const rb = el('button', 'opt', 'Headline and YES / NO back to where they started');
+      const bt = el('div', 'set', `<div class="h"><span>Button words</span><em>also stamped on the cover</em></div>`);
+      const row = el('div'); row.style.cssText = 'display:flex;gap:10px';
+      [['btnNo', QUIZ_NO, 'Red button'], ['btnYes', QUIZ_YES, 'Green button']].forEach(([k, d, lab]) => {
+        const f = el('input', 'field'); f.type = 'text'; f.maxLength = 16; f.value = st[k] != null ? st[k] : d; f.setAttribute('aria-label', lab); f.placeholder = d; f.style.flex = '1';
+        f.addEventListener('input', () => { st[k] = f.value; saveSettings(); drawPreview(); });
+        row.appendChild(f);
+      });
+      bt.appendChild(row); s.appendChild(bt);
+      s.appendChild(slider('Button size', st.btnScale || 1, 0.6, 1.8, 0.05, v => { st.btnScale = v; }, v => Math.round(v * 100) + '%', 'drag them on the camera screen'));
+      const rs = el('div', 'set'); const rb = el('button', 'opt', 'Headline and buttons back to where they started');
       rb.addEventListener('click', () => { delete st.headPos; delete st.btnPos; saveSettings(); drawPreview(); toast('Back to the start positions'); });
       rs.appendChild(rb); s.appendChild(rs);
       s.appendChild(opts('Stack on the left', st.stackMode || 'all', v => { st.stackMode = v; }, [['all', 'Every book', 'with a ✓ or ✗'], ['yes', 'Only YES', 'a NO flies away']]));
@@ -1090,6 +1098,8 @@ function quizHeadPos(st, r) { return st.headPos ? { x: st.headPos.x * W, y: st.h
 function quizHeadW(p) { return Math.min(W * 0.96, 2 * Math.min(p.x, W - p.x) - 30); }
 function quizHeadRect(st, r) { const p = quizHeadPos(st, r), h = Math.min(760, 400 * (st.headScale || 1)), w = quizHeadW(p); return { x: p.x - w / 2, y: p.y - h / 2, w, h }; }
 const QB = { w: 230, h: 96, gap: 28 };
+const QUIZ_YES = 'READ IT', QUIZ_NO = 'NOT YET';
+function quizLabel(st, yes) { const v = yes ? st.btnYes : st.btnNo; return v != null && v.trim() ? v.trim() : (yes ? QUIZ_YES : QUIZ_NO); }
 function quizBtnRects(st, r) {
   const c = st.btnPos ? { x: st.btnPos.x * W, y: st.btnPos.y * H } : { x: r.x + r.w / 2, y: Math.min(H - 300, r.y + r.h + 85) };
   const k = st.btnScale || 1, w = QB.w * k, h = QB.h * k, g = QB.gap * k;
@@ -1099,7 +1109,7 @@ function drawQuizButtons(ctx, st, r, q, t) {
   if (q.phase === 'end') return;
   const R = quizBtnRects(st, r), live = q.phase === 'wait';
   const last = q.phase === 'anim' ? q.ans[q.ans.length - 1] : null, pa = last ? Math.min(1, (t - q.p0) / 300) : 1;
-  [['no', '✗ NO', '#c81e1e'], ['yes', '✓ YES', '#169c46']].forEach(([key, lab, col]) => {
+  [['no', quizLabel(st, false), '#c81e1e'], ['yes', quizLabel(st, true), '#169c46']].forEach(([key, lab, col]) => {
     const b = R[key], pressed = !!last && last.yes === (key === 'yes') && pa < 1, sc = pressed ? 0.88 + 0.12 * pa : 1;
     ctx.save();
     ctx.globalAlpha = live || pressed ? 1 : 0.6;
@@ -1109,7 +1119,9 @@ function drawQuizButtons(ctx, st, r, q, t) {
     ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     ctx.lineWidth = Math.max(3, b.h * 0.05); ctx.strokeStyle = '#ffffff'; ctx.stroke();
     if (pressed) { ctx.fillStyle = `rgba(255,255,255,${(0.45 * (1 - pa)).toFixed(3)})`; ctx.fill(); }
-    ctx.fillStyle = '#ffffff'; ctx.font = `400 ${Math.round(b.h * 0.55)}px ${FONT_HEAD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    let fpx = Math.round(b.h * 0.55); ctx.font = `400 ${fpx}px ${FONT_HEAD}`;
+    const tw = ctx.measureText(lab).width; if (tw > b.w * 0.86) { fpx = Math.floor(fpx * b.w * 0.86 / tw); ctx.font = `400 ${fpx}px ${FONT_HEAD}`; }
     ctx.fillText(lab, 0, b.h * 0.04);
     ctx.restore();
   });
@@ -1224,9 +1236,11 @@ function drawQuiz(ctx, tl, t) {
     drawBadge(ctx, flying.yes, m > 0 ? (w / 2 - 12) * m : 0, m > 0 ? (-h / 2 + 26) * m : (-h * 0.08), m > 0 ? rad + (26 - (onlyYes ? 0 : 0) - rad) * m : rad);
     if (a < 0.4) {
       ctx.globalAlpha = Math.min(1, (0.4 - a) / 0.1);
-      ctx.font = `400 ${Math.round(w * 0.46 * pop)}px ${FONT_HEAD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const stamp = quizLabel(S.settings, flying.yes); let spx = Math.round(w * 0.46 * pop); ctx.font = `400 ${spx}px ${FONT_HEAD}`;
+      const sw = ctx.measureText(stamp).width; if (sw > w * 0.94) { spx = Math.floor(spx * w * 0.94 / sw); ctx.font = `400 ${spx}px ${FONT_HEAD}`; }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = w * 0.045; ctx.strokeStyle = '#000'; ctx.fillStyle = flying.yes ? '#3dff7a' : '#ff4a4a';
-      ctx.strokeText(flying.yes ? 'YES' : 'NO', 0, h * 0.3); ctx.fillText(flying.yes ? 'YES' : 'NO', 0, h * 0.3);
+      ctx.strokeText(stamp, 0, h * 0.3); ctx.fillText(stamp, 0, h * 0.3);
     }
     ctx.restore();
   }
@@ -1429,7 +1443,7 @@ function enterRecord() {
   const movable = !(S.type === 'eye' && S.settings.layout === 'split');
   $('#grab').style.display = movable ? '' : 'none';
   const h = $('#hint'); h.style.display = movable ? '' : 'none';
-  h.textContent = isQuiz() ? 'Drag the headline, the box or YES / NO anywhere · tap YES or NO while recording' : isCutout() ? 'Green screen: drag yourself anywhere · pinch or pull the corner to resize' : S.type === 'eye' || S.type === 'fade' ? 'Drag your face box anywhere · pinch or pull the corner to resize' : 'Drag the box anywhere · pinch or pull the red corner to resize';
+  h.textContent = isQuiz() ? 'Drag the headline, the box or the buttons anywhere · tap a button to answer while recording' : isCutout() ? 'Green screen: drag yourself anywhere · pinch or pull the corner to resize' : S.type === 'eye' || S.type === 'fade' ? 'Drag your face box anywhere · pinch or pull the corner to resize' : 'Drag the box anywhere · pinch or pull the red corner to resize';
   h.classList.remove('off'); clearTimeout(enterRecord.t); enterRecord.t = setTimeout(() => h.classList.add('off'), 4000);
   tlLive = buildTimeline();
   QZ.phase = 'idle'; quizButtons();
@@ -1493,7 +1507,7 @@ function placeQuizGrabs() {
   const fit = $('#stageFit'); if (!fit) return;
   let gh = $('#grabHead'), gb = $('#grabBtns');
   if (!gh) { gh = el('div', 'qgrab'); gh.id = 'grabHead'; gh.setAttribute('aria-label', 'Headline: drag to move'); fit.appendChild(gh); quizDrag(gh, 'head'); }
-  if (!gb) { gb = el('div', 'qgrab qbtns'); gb.id = 'grabBtns'; gb.setAttribute('aria-label', 'YES and NO: tap to answer, drag to move'); fit.appendChild(gb); quizDrag(gb, 'btns'); }
+  if (!gb) { gb = el('div', 'qgrab qbtns'); gb.id = 'grabBtns'; gb.setAttribute('aria-label', 'Answer buttons: tap to answer, drag to move'); fit.appendChild(gb); quizDrag(gb, 'btns'); }
   const on = isQuiz() && S.settings;
   gh.style.display = on && headText() ? '' : 'none'; gb.style.display = on ? '' : 'none';
   if (!on) return;
