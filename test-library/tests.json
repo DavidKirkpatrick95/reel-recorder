@@ -8229,6 +8229,104 @@
   "words": 404
  },
  {
+  "group": "Book tests",
+  "note": "One test per book, roulette lands on the cover.",
+  "id": "book-actionable-gamification",
+  "name": "Actionable Gamification",
+  "description": "Actionable Gamification — 5 ideas, 5 levels + bonus, 238–700 WPM.",
+  "bookName": "Actionable Gamification",
+  "secretCode": "PLAY",
+  "levels": [
+   {
+    "label": "LEVEL 1",
+    "wpm": 238,
+    "text": "Can you make it through all 5 levels? Every level speeds up, and every level hands you one idea. They're from Actionable Gamification by Yu-kai Chou. Right now you are reading at the pace of an ordinary adult. Anyone can follow this. The last level holds a secret word. Comment it and I will send you a link to my app ReadMaxxing. You can be a great, fast reader. But do you actually have a consistent reading habit? ReadMaxxing solves that.",
+    "plain": "They're from Actionable Gamification by Yu-kai Chou. The last level holds a secret word. Comment it and I will send you a link to my app ReadMaxxing. You can be a great, fast reader. But do you actually have a consistent reading habit? ReadMaxxing solves that."
+   },
+   {
+    "label": "LEVEL 2",
+    "wpm": 300,
+    "text": "Faster now, by about a quarter. It feels like an audiobook played at double speed. Can you keep up? Idea one. Points, badges and leaderboards are not gamification. Chou says they are only the shell. Games hold us for years because they speak to what drives us. Design for the feeling, not the trophy.",
+    "plain": "Idea one. Points, badges and leaderboards are not gamification. Chou says they are only the shell. Games hold us for years because they speak to what drives us. Design for the feeling, not the trophy."
+   },
+   {
+    "label": "LEVEL 3",
+    "wpm": 400,
+    "text": "Faster again. Does your mind still have room for the meaning? Idea two. Eight core drives move every human action. Meaning, progress, creativity, owning things, other people, scarcity, curiosity, and fear of loss. Chou calls the model Octalysis. Every app that hooks you is pulling some of these levers.",
+    "plain": "Idea two. Eight core drives move every human action. Meaning, progress, creativity, owning things, other people, scarcity, curiosity, and fear of loss. Chou calls the model Octalysis. Every app that hooks you is pulling some of these levers."
+   },
+   {
+    "label": "LEVEL 4",
+    "wpm": 500,
+    "text": "Now we find out how fast you really are. Idea three. Some drives feel good, some feel urgent. Meaning, progress and creativity make people feel proud and in control. Scarcity, curiosity and loss make them act now, but feel used. Chou says use the urgent ones sparingly. Two levels left. The secret word is coming. Say you finished without it? We both know you didn't.",
+    "plain": "Idea three. Some drives feel good, some feel urgent. Meaning, progress and creativity make people feel proud and in control. Scarcity, curiosity and loss make them act now, but feel used. Chou says use the urgent ones sparingly. The secret word is coming. Say you finished without it? We both know you didn't."
+   },
+   {
+    "label": "LEVEL 5",
+    "wpm": 600,
+    "text": "Still curious. Good. Idea four. Plan the whole journey. Discovery, onboarding, scaffolding, and the endgame. What brings someone in is not what keeps them. Chou says most products design the first week and forget the hundredth day. Want to know what I have been building? A reading app, nine months in the making. Like Duolingo, but for reading. Games that train your brain to read faster.",
+    "plain": "Idea four. Plan the whole journey. Discovery, onboarding, scaffolding, and the endgame. What brings someone in is not what keeps them. Chou says most products design the first week and forget the hundredth day. Want to know what I have been building? A reading app, nine months in the making. Like Duolingo, but for reading. Games that train your brain to read faster."
+   },
+   {
+    "label": "BONUS LEVEL",
+    "wpm": 700,
+    "text": "Bonus level. Ready? The secret word is PLAY. It is human focused design. Build for how people feel, not for how the system runs. Chou says that is why people play games for years and quit apps in days. If you can read this you are either a trained speed reader or you have an extraordinary mind. Comment the secret word \"PLAY\" and I will send you a link to my app ReadMaxxing.",
+    "plain": "Bonus level. The secret word is PLAY. It is human focused design. Build for how people feel, not for how the system runs. Chou says that is why people play games for years and quit apps in days. Comment the secret word \"PLAY\" and I will send you a link to my app ReadMaxxing."
+   }
+  ],
+  "words": 388,
+  "seconds": 68
+ },
+ {
+  "group": "Book tests",
+  "note": "One test per book, roulette lands on the cover.",
+  "id": "book-reality-transurfing",
+  "name": "Reality Transurfing",
+  "description": "Reality Transurfing — 5 ideas, 5 levels + bonus, 238–700 WPM.",
+  "bookName": "Reality Transurfing",
+  "secretCode": "SURF",
+  "levels": [
+   {
+    "label": "LEVEL 1",
+    "wpm": 238,
+    "text": "5 levels stand between you and five ideas. They come from Reality Transurfing by Vadim Zeland. Each level runs faster than the last. And the last one is for the rare few. This first level is nothing. It is the speed of a normal adult reader. The last level holds a secret word. Comment it and I will send you a link to my app ReadMaxxing. You can be a great, fast reader. But do you actually have a consistent reading habit? ReadMaxxing solves that.",
+    "plain": "They come from Reality Transurfing by Vadim Zeland. The last level holds a secret word. Comment it and I will send you a link to my app ReadMaxxing. You can be a great, fast reader. But do you actually have a consistent reading habit? ReadMaxxing solves that."
+   },
+   {
+    "label": "LEVEL 2",
+    "wpm": 300,
+    "text": "Already you are ahead of the average reader by a quarter. This is an audiobook at two times speed. Idea one. Zeland says every possible version of your life already exists. He calls it the space of variations. You do not build a future from nothing. You move onto a different track. Your thoughts and actions decide which track you ride.",
+    "plain": "Idea one. Zeland says every possible version of your life already exists. He calls it the space of variations. You do not build a future from nothing. You move onto a different track. Your thoughts and actions decide which track you ride."
+   },
+   {
+    "label": "LEVEL 3",
+    "wpm": 400,
+    "text": "The pack is thinning. This level needs your full attention. Idea two. Watch out for pendulums. Zeland means groups and causes that feed on your attention. An online fight, an angry crowd, a cause that wants you furious. Fighting them feeds them. Stop giving them energy and they lose their grip on you.",
+    "plain": "Idea two. Watch out for pendulums. Zeland means groups and causes that feed on your attention. An online fight, an angry crowd, a cause that wants you furious. Fighting them feeds them. Stop giving them energy and they lose their grip on you."
+   },
+   {
+    "label": "LEVEL 4",
+    "wpm": 500,
+    "text": "Only a few readers are left at this speed. Idea three. Lower the importance. When you want something too badly, you create tension. Zeland says the world pushes back against that tension. The job you need most is the one you lose. Want it, but hold it lightly. Two levels left. The secret word is close. Anyone who claims they finished without it is bluffing.",
+    "plain": "Idea three. Lower the importance. When you want something too badly, you create tension. Zeland says the world pushes back against that tension. The job you need most is the one you lose. Want it, but hold it lightly. The secret word is close. Anyone who claims they finished without it is bluffing."
+   },
+   {
+    "label": "LEVEL 5",
+    "wpm": 600,
+    "text": "One of the few still here. Idea four. Wishing is not intention. Wishing keeps the goal far away. Intention calmly decides to have it, and acts as if it is settled. Zeland says play the picture in your head like a film. Run it every day until it feels normal. The word is next. First, what I built for the few. A reading app, like Duolingo but for reading. Games that train your brain to read faster.",
+    "plain": "Idea four. Wishing is not intention. Wishing keeps the goal far away. Intention calmly decides to have it, and acts as if it is settled. Zeland says play the picture in your head like a film. Run it every day until it feels normal. The word is next. First, what I built for the few. A reading app, like Duolingo but for reading. Games that train your brain to read faster."
+   },
+   {
+    "label": "BONUS LEVEL",
+    "wpm": 700,
+    "text": "The bonus level. The secret word is SURF. It is your own goal. Not the one others sold you. Zeland says your true goal makes your soul sing. Follow it and doors open. If you can read this you are either a trained speed reader or you have an extraordinary mind. Comment the secret word \"SURF\" and I will send you a link to my app ReadMaxxing.",
+    "plain": "The bonus level. The secret word is SURF. It is your own goal. Not the one others sold you. Zeland says your true goal makes your soul sing. Follow it and doors open. Comment the secret word \"SURF\" and I will send you a link to my app ReadMaxxing."
+   }
+  ],
+  "words": 408,
+  "seconds": 71
+ },
+ {
   "group": "Book summary tests",
   "note": "The summary version, sold part by part.",
   "id": "summary-100m-leads",
@@ -11804,6 +11902,104 @@
   ],
   "seconds": 87,
   "words": 466
+ },
+ {
+  "group": "Book summary tests",
+  "note": "The summary version, sold part by part.",
+  "id": "summary-actionable-gamification",
+  "name": "Actionable Gamification · Summary",
+  "description": "Actionable Gamification — book summary as a mini sales letter, 238–600 WPM, about 1m 21s.",
+  "bookName": "Actionable Gamification",
+  "secretCode": "PLAY",
+  "levels": [
+   {
+    "label": "LEVEL 1",
+    "wpm": 238,
+    "text": "You're about to read a summary of Actionable Gamification. Yu-kai Chou wrote it. And you're training your brain to process information better and faster. There are 5 levels. Will you make it to the end? Next level: the one promise this book makes. The last level holds a secret word. Comment it and I will send you a link to my app ReadMaxxing. You can be a great, fast reader. But do you actually have a consistent reading habit? ReadMaxxing solves that.",
+    "plain": "You're about to read a summary of Actionable Gamification. Yu-kai Chou wrote it. Next level: the one promise this book makes. The last level holds a secret word. Comment it and I will send you a link to my app ReadMaxxing. You can be a great, fast reader. But do you actually have a consistent reading habit? ReadMaxxing solves that."
+   },
+   {
+    "label": "LEVEL 2",
+    "wpm": 300,
+    "text": "You are now faster than most adults. Here is the promise. Chou says games keep people coming back for years, while most apps lose them in a week. The difference is not points or badges. It is design that speaks to what drives people. The book gives you a framework to make work, learning and products feel like play. Coming up: the eight drives behind everything you do.",
+    "plain": "Here is the promise. Chou says games keep people coming back for years, while most apps lose them in a week. The difference is not points or badges. It is design that speaks to what drives people. The book gives you a framework to make work, learning and products feel like play. Coming up: the eight drives behind everything you do."
+   },
+   {
+    "label": "LEVEL 3",
+    "wpm": 350,
+    "text": "Wow you are reading fast. The first part of the book is about the eight core drives. Meaning, progress, creativity, owning things, other people, scarcity, curiosity, and fear of loss. Chou maps them in a shape he calls Octalysis. Every habit, app and game that grabs you is pulling some of these levers. Once you see them, you cannot unsee them. Next: why some drives feel good and others feel like a trap.",
+    "plain": "The first part of the book is about the eight core drives. Meaning, progress, creativity, owning things, other people, scarcity, curiosity, and fear of loss. Chou maps them in a shape he calls Octalysis. Every habit, app and game that grabs you is pulling some of these levers. Once you see them, you cannot unsee them. Next: why some drives feel good and others feel like a trap."
+   },
+   {
+    "label": "LEVEL 4",
+    "wpm": 400,
+    "text": "Very few people read this fast. The second part of the book is about good and bad motivation. Meaning, progress and creativity make people feel proud and in control. Scarcity, curiosity and loss make people act fast, but often feel used. Chou also splits rewards from enjoyment. Rewards fade when they stop. Enjoyment keeps going on its own. Coming up: how to design the whole journey, not just day one. The next level is where most people fall off.",
+    "plain": "The second part of the book is about good and bad motivation. Meaning, progress and creativity make people feel proud and in control. Scarcity, curiosity and loss make people act fast, but often feel used. Chou also splits rewards from enjoyment. Rewards fade when they stop. Enjoyment keeps going on its own. Coming up: how to design the whole journey, not just day one."
+   },
+   {
+    "label": "LEVEL 5",
+    "wpm": 500,
+    "text": "Many watching this video gave up by now. The third part of the book: the player journey. Discovery, onboarding, scaffolding, and the endgame. What brings someone in is not what keeps them. Chou says most products plan the first week and forget the hundredth day. The word is next. No word, no proof.",
+    "plain": "The third part of the book: the player journey. Discovery, onboarding, scaffolding, and the endgame. What brings someone in is not what keeps them. Chou says most products plan the first week and forget the hundredth day. The word is next. No word, no proof."
+   },
+   {
+    "label": "BONUS LEVEL",
+    "wpm": 600,
+    "text": "The book leaves you with one idea. People do not quit hard things. They quit things that stop feeling meaningful. Read the whole thing. You will design for how people feel, and they will stay. If you can read this you are either a trained speed reader or you have an extraordinary mind. Comment the secret word \"PLAY\" and I will send you a link to my app ReadMaxxing.",
+    "plain": "The book leaves you with one idea. People do not quit hard things. They quit things that stop feeling meaningful. Read the whole thing. You will design for how people feel, and they will stay. Comment the secret word \"PLAY\" and I will send you a link to my app ReadMaxxing."
+   }
+  ],
+  "words": 424,
+  "seconds": 80
+ },
+ {
+  "group": "Book summary tests",
+  "note": "The summary version, sold part by part.",
+  "id": "summary-reality-transurfing",
+  "name": "Reality Transurfing · Summary",
+  "description": "Reality Transurfing — book summary as a mini sales letter, 238–600 WPM, about 1m 24s.",
+  "bookName": "Reality Transurfing",
+  "secretCode": "SURF",
+  "levels": [
+   {
+    "label": "LEVEL 1",
+    "wpm": 238,
+    "text": "You're about to read a summary of Reality Transurfing. Vadim Zeland wrote it. And you're training your brain to process information better and faster. There are 5 levels. Will you make it to the end? Next level: the one promise this book makes. The last level holds a secret word. Comment it and I will send you a link to my app ReadMaxxing. You can be a great, fast reader. But do you actually have a consistent reading habit? ReadMaxxing solves that.",
+    "plain": "You're about to read a summary of Reality Transurfing. Vadim Zeland wrote it. Next level: the one promise this book makes. The last level holds a secret word. Comment it and I will send you a link to my app ReadMaxxing. You can be a great, fast reader. But do you actually have a consistent reading habit? ReadMaxxing solves that."
+   },
+   {
+    "label": "LEVEL 2",
+    "wpm": 300,
+    "text": "You are now faster than most adults. Here is the promise. Zeland says you are not stuck with the life you have. Every possible version of your life already exists, and you can move toward a better one. Most people try to force change and burn out fighting the world. The book shows how to stop pushing and start choosing. Coming up: why every version of your life is already there.",
+    "plain": "Here is the promise. Zeland says you are not stuck with the life you have. Every possible version of your life already exists, and you can move toward a better one. Most people try to force change and burn out fighting the world. The book shows how to stop pushing and start choosing. Coming up: why every version of your life is already there."
+   },
+   {
+    "label": "LEVEL 3",
+    "wpm": 350,
+    "text": "Wow you are reading fast. The first part of the book is about the space of variations. Zeland says every outcome already exists, like tracks laid side by side. Your thoughts and actions decide which track you ride. Then he names what pulls you off course. Pendulums, the groups and causes that feed on your attention and anger. Fight them and they grow. Ignore them and they fall away. Next: why wanting something too much pushes it away.",
+    "plain": "The first part of the book is about the space of variations. Zeland says every outcome already exists, like tracks laid side by side. Your thoughts and actions decide which track you ride. Then he names what pulls you off course. Pendulums, the groups and causes that feed on your attention and anger. Fight them and they grow. Ignore them and they fall away. Next: why wanting something too much pushes it away."
+   },
+   {
+    "label": "LEVEL 4",
+    "wpm": 400,
+    "text": "Very few people read this fast. The second part of the book is about importance. When you need something badly, you create tension, and the world pushes back. The job you crave is the one you lose. Zeland says keep the desire and drop the desperation. Then he splits wishing from intention. Wishing keeps the goal far off. Intention calmly decides it is yours and acts. Coming up: how to find the goal that is truly yours. The next level is where most people fall off.",
+    "plain": "The second part of the book is about importance. When you need something badly, you create tension, and the world pushes back. The job you crave is the one you lose. Zeland says keep the desire and drop the desperation. Then he splits wishing from intention. Wishing keeps the goal far off. Intention calmly decides it is yours and acts. Coming up: how to find the goal that is truly yours."
+   },
+   {
+    "label": "LEVEL 5",
+    "wpm": 500,
+    "text": "Many watching this video gave up by now. The third part of the book: your own goal. Zeland says most goals were sold to you by others. Your real goal makes your soul sing. Picture it every day, like a film, until it feels normal. The word is next. No word, no proof.",
+    "plain": "The third part of the book: your own goal. Zeland says most goals were sold to you by others. Your real goal makes your soul sing. Picture it every day, like a film, until it feels normal. The word is next. No word, no proof."
+   },
+   {
+    "label": "BONUS LEVEL",
+    "wpm": 600,
+    "text": "The book leaves you with one idea. Stop fighting reality and start choosing it. Read the whole thing. You will stop chasing what others want for you. And you will find the track that was yours all along. If you can read this you are either a trained speed reader or you have an extraordinary mind. Comment the secret word \"SURF\" and I will send you a link to my app ReadMaxxing.",
+    "plain": "The book leaves you with one idea. Stop fighting reality and start choosing it. Read the whole thing. You will stop chasing what others want for you. And you will find the track that was yours all along. Comment the secret word \"SURF\" and I will send you a link to my app ReadMaxxing."
+   }
+  ],
+  "words": 442,
+  "seconds": 83
  },
  {
   "group": "Other templates",
