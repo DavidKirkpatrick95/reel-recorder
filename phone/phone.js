@@ -1551,16 +1551,27 @@ function placeQuizGrabs() {
   put(gh, quizHeadRect(S.settings, r)); put(gb, quizBtnRects(S.settings, r).all);
 }
 function quizDrag(elm, kind) {
-  let d = null;
+  // one finger: drag (or tap YES / NO); two fingers: pinch to resize. Moving and resizing are off while recording.
+  const pts = new Map(); let d = null, pinch = null;
+  const key = kind === 'head' ? 'headScale' : 'btnScale', lim = kind === 'head' ? [0.4, 2.5] : [0.5, 1.8];
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
   elm.addEventListener('pointerdown', e => {
-    e.stopPropagation(); elm.setPointerCapture(e.pointerId);
+    e.stopPropagation(); elm.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const r = boxRect(), s = $('#stageFit').clientWidth / W;
+    if (pts.size === 2 && !rec) { pinch = { d0: dist(), v0: S.settings[key] || 1 }; if (d) d.moved = true; return; }
     const c = kind === 'head' ? quizHeadPos(S.settings, r) : quizBtnRects(S.settings, r).c;
     d = { x: e.clientX, y: e.clientY, c, s, moved: false };
     if (!rec) { elm.classList.add('dragging'); $('#hint').classList.add('off'); }
   });
   elm.addEventListener('pointermove', e => {
-    if (!d || rec) return;
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (rec) return;
+    if (pinch && pts.size >= 2) {
+      S.settings[key] = Math.max(lim[0], Math.min(lim[1], pinch.v0 * dist() / pinch.d0));
+      placeQuizGrabs(); return;
+    }
+    if (!d || pinch) return;
     const dx = (e.clientX - d.x) / d.s, dy = (e.clientY - d.y) / d.s;
     if (!d.moved && Math.hypot(dx, dy) < 14) return;
     d.moved = true;
@@ -1569,17 +1580,19 @@ function quizDrag(elm, kind) {
     placeQuizGrabs();
   });
   const end = e => {
-    if (!d) return;
+    const had = pts.delete(e.pointerId);
+    if (!had) return;
+    if (pts.size) return;   // wait for the last finger
     elm.classList.remove('dragging');
-    if (d.moved) saveSettings();
-    else if (kind === 'btns') {
+    if (pinch || (d && d.moved)) saveSettings();
+    else if (d && kind === 'btns' && e.type === 'pointerup') {
       const R = quizBtnRects(S.settings, boxRect()), box = $('#stageFit').getBoundingClientRect();
       quizAnswer((e.clientX - box.left) / d.s >= R.c.x);
     }
-    d = null;
+    d = null; pinch = null;
   };
   elm.addEventListener('pointerup', end);
-  elm.addEventListener('pointercancel', () => { elm.classList.remove('dragging'); d = null; });
+  elm.addEventListener('pointercancel', end);
 }
 (function draggable() {
   const g = $('#grab'), handle = $('#handle'), pts = new Map(); let start = null;
