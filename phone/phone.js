@@ -1440,6 +1440,7 @@ function enterRecord() {
   $('#recInfo').textContent = isQuiz() ? `Have you read this book? · ${quizCount()} books · YES or NO after each spin` : isMemory() ? `${sc.book} · memory test · tap stop when done` : `${sc.book || sc.name} · ${lv.length} levels · ${fmt(secondsOf(lv, S.settings.speed))}`;
   $('#cdToggle').setAttribute('aria-pressed', String(S.settings.countdown));
   $('#rec').classList.remove('rec-on');
+  $('#rec').classList.toggle('quiz', isQuiz());   // small record button in the corner, clear of YES / NO
   const movable = !(S.type === 'eye' && S.settings.layout === 'split');
   $('#grab').style.display = movable ? '' : 'none';
   const h = $('#hint'); h.style.display = movable ? '' : 'none';

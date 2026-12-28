@@ -285,3 +285,11 @@ iframe.prevstage { display: block; flex: 0 0 150px; width: 150px; height: 267px;
 .qgrab { position: absolute; z-index: 6; touch-action: none; border: 2px dashed rgba(255,255,255,.5); border-radius: 12px; }
 .qgrab.dragging { border-color: #fff; }
 #rec.rec-on .qgrab { border-color: transparent; }
+/* Have you read this book?: record controls shrink into the bottom-right corner so the answer buttons stay clear */
+#rec.quiz .rbot { left: auto; right: 0; padding: 0 12px calc(var(--sab) + 12px); flex-direction: column; gap: 8px; background: none; }
+#rec.quiz .recbtn { order: 3; }
+#rec.quiz .recbtn { width: 56px; height: 56px; border-width: 4px; }
+#rec.quiz .recbtn i { width: 40px; height: 40px; }
+#rec.quiz.rec-on .recbtn i { width: 22px; height: 22px; border-radius: 6px; }
+#rec.quiz .rbot .side { width: 56px; min-height: 0; padding: 5px 4px; font-size: 10px; border-radius: 14px; }
+#rec.quiz.rec-on .rbot .side { display: none; }
