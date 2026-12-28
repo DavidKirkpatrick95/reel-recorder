@@ -225,7 +225,7 @@ canvas.prevstage { display: block; flex: 0 0 150px; width: 150px; height: 267px;
 .rec-on .grab { border-color: transparent; pointer-events: none; }
 .rec-on .grab .handle { display: none; }
 .grab.dragging { border-color: #fff; }
-.camwarn { position: absolute; left: 6%; right: 6%; top: 8%; z-index: 4; padding: 14px; border-radius: 14px; background: rgba(0,0,0,.85); border: 1px solid #4a1010; font: 600 14px/1.5 var(--read); color: #fff; }
+.camwarn { position: absolute; left: 6%; right: 6%; top: 8%; z-index: 12; padding: 14px; border-radius: 14px; background: rgba(0,0,0,.85); border: 1px solid #4a1010; font: 600 14px/1.5 var(--read); color: #fff; }
 .camwarn b { color: var(--redText); }
 .camwarn a { color: #ffb3b3; }
 .thumbvid { display: block; width: 210px; height: 373px; margin: 6px auto 16px; border-radius: 16px; background: #000; border: 2px solid #333; object-fit: contain; }

@@ -1376,8 +1376,6 @@ function audioCtx() {
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2);
     audio.buf = b;
   }
-  // iPhone: keep the clicks audible with the ring/silent switch on silent (Safari 16.4+)
-  try { if (navigator.audioSession && !cam.mic && navigator.audioSession.type !== 'play-and-record') navigator.audioSession.type = 'playback'; } catch {}
   if (audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
   return audio.ctx;
 }
@@ -1406,12 +1404,24 @@ async function startCamera() {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     cam.error = 'insecure'; showCamWarn(); return;
   }
+  // a 'playback' audio session (set by an older build) blocks the camera and mic on iPhone: hand it back to Safari
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'auto') navigator.audioSession.type = 'auto'; } catch {}
+  // try the best camera first, then simpler asks, so one refused setting never leaves you without a camera
+  const tries = [
+    { video: { facingMode: S.facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, audio: { echoCancellation: true, noiseSuppression: true } },
+    { video: { facingMode: S.facing }, audio: true },
+    { video: true, audio: true },
+    { video: { facingMode: S.facing }, audio: false },
+  ];
+  let stream = null, first = null;
+  for (const c of tries) {
+    try { stream = await navigator.mediaDevices.getUserMedia(c); break; }
+    catch (e) { first = first || e; if (e && e.name === 'NotAllowedError' && !c.audio) break; }
+  }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: S.facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
-      audio: { echoCancellation: true, noiseSuppression: true },
-    });
+    if (!stream) throw first || new Error('none');
     cam.stream = stream;
+    cam.noMic = !stream.getAudioTracks().length;
     const v = cam.video || document.createElement('video');
     v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = stream;
     cam.video = v; await v.play().catch(() => {});
@@ -1429,7 +1439,11 @@ function showCamWarn() {
     ? `<b>The camera needs the secure link.</b><br>iPhone only opens the camera on https. Open <a href="https://Davids-MacBook.local:3443/phone/">https://Davids-MacBook.local:3443/phone/</a> (first time: install the certificate, see the start screen).`
     : cam.error === 'NotAllowedError'
       ? `<b>Camera not allowed.</b><br>Tap aA in the address bar → Website Settings → Camera and Microphone → Allow, then come back.`
-      : `<b>Camera not available</b> (${esc(cam.error)}). You can still preview the test.`;
+      : cam.error === 'NotReadableError' || cam.error === 'AbortError'
+        ? `<b>The camera is busy.</b><br>Close any app or other Safari tab using it (FaceTime, Instagram, Camera), then tap Try again.`
+        : `<b>Camera not available</b> (${esc(cam.error)}). You can still preview the test.`;
+  const b = el('button', 'opt', 'Try again'); b.style.marginTop = '8px';
+  b.addEventListener('click', () => startCamera()); w.appendChild(el('br')); w.appendChild(b);
 }
 
 /* ───────────── 4. record screen ───────────── */
