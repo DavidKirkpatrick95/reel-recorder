@@ -1659,7 +1659,8 @@ async function beginRecording() {
     if (!gw || !gw.__embedPlay) { stopRecording(false); toast('The game is still loading. Try again in a moment.'); return; }
     if (!cam.stream) { stopRecording(false); toast('The camera is not on.'); return; }
   }
-  const startNow = () => {
+  const startNow = () => { try { startRec(); } catch (e) { const why = (e && (e.name + ': ' + e.message)) || 'error'; stopRecording(false); recProblem(`The recorder could not start (${why}). Screenshot this for Claude.`); } };
+  const startRec = () => {
     if (!rec) return;
     const stream = $('#stage').captureStream(30);
     let mixed = false;
@@ -1689,8 +1690,8 @@ async function beginRecording() {
     const box = rec;   // keep a handle: stopRecording clears `rec` before the last chunk arrives
     r.ondataavailable = e => { if (e.data && e.data.size) box.chunks.push(e.data); };
     // if the phone ends the recording itself mid-take, go straight to saving it
-    r.onstop = () => { if (rec === box) stopRecording(true); };
-    r.onerror = () => { if (rec === box) { toast('The phone interrupted the recording: saving what was recorded'); stopRecording(true); } };
+    r.onstop = () => { if (rec === box) { box.why = 'the phone stopped the recorder'; stopRecording(true); } };
+    r.onerror = e => { box.why = 'recorder error ' + ((e && e.error && e.error.name) || ''); if (rec === box) { toast('The phone interrupted the recording: saving what was recorded'); stopRecording(true); } };
     r.start(1000);
     eyeScroll.li = -1; fadeLayout.key = '';
     if (isGameType()) {
@@ -1711,6 +1712,12 @@ async function beginRecording() {
   };
   step();
 }
+/* a take that could not be saved: say why, on screen, until tapped */
+function recProblem(msg) {
+  const w = $('#camWarn'); w.hidden = false; w.innerHTML = `<b>The take was not saved.</b><br>${esc(msg)}`;
+  const b = el('button', 'opt', 'OK'); b.style.marginTop = '8px'; b.addEventListener('click', () => showCamWarn());
+  w.appendChild(el('br')); w.appendChild(b);
+}
 function stopRecording(keep) {
   const r = rec; if (!r) return;
   rec = null; quizButtons();
@@ -1718,13 +1725,13 @@ function stopRecording(keep) {
   r.timers.forEach(clearTimeout);
   $('#count').classList.remove('on'); $('#rec').classList.remove('rec-on');
   try { r.wake?.release(); } catch {}
-  if (!r.recorder) return;
+  if (!r.recorder) { if (keep) recProblem(`The recorder never started${r.why ? ' (' + r.why + ')' : ''}. Screenshot this for Claude.`); return; }
   const finish = () => {
     if (r.finished) return; r.finished = true;
     try { audio.micNode?.disconnect(); audio.hum?.stop(); audio.bus?.disconnect(); } catch {}
     audio.micNode = null; audio.mix = null; audio.bus = null; audio.hum = null;
     if (!keep) return;
-    if (!r.chunks.length) { toast('The phone stopped the recording before anything was saved. Try again.'); return; }
+    if (!r.chunks.length) { recProblem(`The phone gave back no video (${r.why || 'stopped'} · recorder ${r.recorder.state} · ${r.mime || '?'} · ${Math.round((performance.now() - (r.t0 || performance.now())) / 1000)} s recorded). Screenshot this for Claude.`); return; }
     const type = r.mime.split(';')[0];
     const blob = new Blob(r.chunks, { type });
     const sc = current();
@@ -1741,9 +1748,13 @@ function stopRecording(keep) {
   };
   // the phone can stop the recorder by itself (camera or mic interrupted): keep what it recorded
   if (r.recorder.state === 'inactive') { finish(); return; }
-  r.recorder.onstop = finish;
-  setTimeout(finish, 4000);   // if the last chunk never arrives, save what there is
-  try { r.recorder.stop(); } catch { finish(); }
+  r.recorder.onstop = () => setTimeout(finish, 50);   // the last chunk lands just before stop
+  // a long take can take the phone several seconds to hand back: wait up to 20 s, then save what there is
+  const waitFor = Date.now();
+  const late = () => { if (r.finished) return; if (r.chunks.length && Date.now() - waitFor > 6000) finish(); else if (Date.now() - waitFor > 20000) { r.why = 'no data after 20 s'; finish(); } else setTimeout(late, 1000); };
+  setTimeout(late, 1000);
+  try { r.recorder.requestData?.(); } catch {}
+  try { r.recorder.stop(); } catch { r.why = 'stop failed'; finish(); }
 }
 
 /* ───────────── 5. done ───────────── */
