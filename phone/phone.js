@@ -248,12 +248,29 @@ function renderScript() {
     versionSeg(p);
     requestAnimationFrame(() => row.children[S.idx]?.scrollIntoView({ inline: 'center', block: 'nearest' }));
   } else if (isQuiz()) {
-    p.appendChild(el('div', 'lbl', `<span>Your books</span><span>${DATA.books.length} books</span>`));
-    const row = el('div', 'cards');
-    DATA.books.forEach(b => row.appendChild(el('div', 'cover', `<img loading="lazy" src="../burns-sim/covers/${DATA.covers[b.book]}" alt="${esc(b.book)}">`)));
-    p.appendChild(row);
-    const sl = slider('Books in the game', quizCount(), 3, Math.min(40, DATA.books.length), 1, v => { S.settings.quizCount = v; renderRead(false); }, v => v + ' books', 'new random picks each take');
-    sl.style.margin = '4px 16px 10px'; p.appendChild(sl);
+    const st = S.settings; st.quizPicks = st.quizPicks || [];
+    const lbl = el('div', 'lbl'); p.appendChild(lbl);
+    const note = el('p', 'picknote'); p.appendChild(note);
+    const sl = slider('Books in the game', Math.round(st.quizCount || 10), 3, Math.min(40, DATA.books.length), 1, v => { st.quizCount = v; renderRead(false); }, v => v + ' books', 'new random picks each take');
+    sl.style.margin = '4px 16px 10px';
+    const grid = el('div', 'pickgrid');
+    const paint = () => {
+      const pk = st.quizPicks;
+      lbl.innerHTML = `<span>Tap the books to land on</span><span>${pk.length ? pk.length + ' picked' : DATA.books.length + ' books'}</span>`;
+      note.innerHTML = pk.length
+        ? `The spin lands on these ${pk.length} in the order you tapped. All ${DATA.books.length} covers still scroll past. <button class="linkbtn" id="clearPicks">Clear picks</button>`
+        : `Nothing picked: ${Math.round(st.quizCount || 10)} random books each take. All ${DATA.books.length} covers scroll past.`;
+      const cb = note.querySelector('#clearPicks'); if (cb) cb.addEventListener('click', () => { st.quizPicks = []; saveSettings(); paint(); renderRead(false); });
+      sl.style.display = pk.length ? 'none' : '';
+      grid.querySelectorAll('.cover').forEach(c => { const i = pk.indexOf(c.dataset.book); c.classList.toggle('on', i >= 0); c.querySelector('i').textContent = i >= 0 ? i + 1 : ''; });
+    };
+    DATA.books.forEach(b => {
+      const c = el('button', 'cover', `<img loading="lazy" src="../burns-sim/covers/${DATA.covers[b.book]}" alt="${esc(b.book)}"><i aria-hidden="true"></i>`);
+      c.dataset.book = b.book; c.setAttribute('aria-label', b.book);
+      c.addEventListener('click', () => { const pk = st.quizPicks, i = pk.indexOf(b.book); if (i >= 0) pk.splice(i, 1); else pk.push(b.book); saveSettings(); paint(); renderRead(false); });
+      grid.appendChild(c);
+    });
+    p.appendChild(sl); p.appendChild(grid); paint();
   } else {
     const chips = el('div', 'chips');
     groupsFor().forEach(g => {
@@ -1067,11 +1084,14 @@ const QUIZ_HEAD = 'HAVE YOU READ\nTHIS BOOK?';
 const QUIZ_END = '{yes} / {n}\nBOOKS READ';
 const QUIZ_ANIM = 750, QUIZ_END_MS = 3500;
 const QZ = { order: [], round: 0, phase: 'idle', p0: 0, ans: [], passed: 0, stopping: false };
-function quizCount() { return Math.max(1, Math.min(DATA.books.length, Math.round((S.settings && S.settings.quizCount) || 10))); }
+/* your picks (book names, in the order tapped); none picked = random books each take */
+function quizPicks() { const st = S.settings || {}; return (st.quizPicks || []).map(n => DATA.books.findIndex(b => b.book === n)).filter(i => i >= 0); }
+function quizCount() { const pk = quizPicks(); if (pk.length) return pk.length; return Math.max(1, Math.min(DATA.books.length, Math.round((S.settings && S.settings.quizCount) || 10))); }
 function quizReset() {
   const idx = DATA.books.map((_, i) => i);
   for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
-  Object.assign(QZ, { order: idx.slice(0, quizCount()), round: 0, phase: 'spin', p0: 0, ans: [], passed: 0, stopping: false });
+  const pk = quizPicks();
+  Object.assign(QZ, { order: pk.length ? pk : idx.slice(0, quizCount()), round: 0, phase: 'spin', p0: 0, ans: [], passed: 0, stopping: false });
   stripOrder = null; S.idx = QZ.order[0]; quizButtons();
 }
 function quizStep(t) {

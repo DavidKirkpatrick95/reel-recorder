@@ -293,3 +293,12 @@ iframe.prevstage { display: block; flex: 0 0 150px; width: 150px; height: 267px;
 #rec.quiz.rec-on .recbtn i { width: 22px; height: 22px; border-radius: 6px; }
 #rec.quiz .rbot .side { width: 56px; min-height: 0; padding: 5px 4px; font-size: 10px; border-radius: 14px; }
 #rec.quiz.rec-on .rbot .side { display: none; }
+/* Have you read this book?: pick the books to land on */
+.pickgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 2px 16px 14px; }
+.pickgrid .cover { position: relative; flex: none; width: 100%; }
+.pickgrid .cover img { height: auto; aspect-ratio: 2 / 3; }
+.pickgrid .cover i { position: absolute; top: 4px; right: 4px; min-width: 24px; height: 24px; border-radius: 12px; background: var(--red); color: #fff; font: 700 13px/24px var(--mono); font-style: normal; text-align: center; display: none; }
+.pickgrid .cover.on i { display: block; }
+.pickgrid .cover:not(.on) img { opacity: .75; }
+.picknote { margin: 0 16px 8px; font: 500 13px/1.45 var(--read); color: #bbb; }
+.linkbtn { background: none; border: 0; padding: 0; color: #ff9c9c; font: inherit; text-decoration: underline; }
