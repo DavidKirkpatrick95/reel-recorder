@@ -1688,6 +1688,9 @@ async function beginRecording() {
     rec.recorder = r; rec.mime = r.mimeType || mimeType || 'video/mp4';
     const box = rec;   // keep a handle: stopRecording clears `rec` before the last chunk arrives
     r.ondataavailable = e => { if (e.data && e.data.size) box.chunks.push(e.data); };
+    // if the phone ends the recording itself mid-take, go straight to saving it
+    r.onstop = () => { if (rec === box) stopRecording(true); };
+    r.onerror = () => { if (rec === box) { toast('The phone interrupted the recording: saving what was recorded'); stopRecording(true); } };
     r.start(1000);
     eyeScroll.li = -1; fadeLayout.key = '';
     if (isGameType()) {
@@ -1715,11 +1718,13 @@ function stopRecording(keep) {
   r.timers.forEach(clearTimeout);
   $('#count').classList.remove('on'); $('#rec').classList.remove('rec-on');
   try { r.wake?.release(); } catch {}
-  if (!r.recorder || r.recorder.state === 'inactive') return;
-  r.recorder.onstop = () => {
+  if (!r.recorder) return;
+  const finish = () => {
+    if (r.finished) return; r.finished = true;
     try { audio.micNode?.disconnect(); audio.hum?.stop(); audio.bus?.disconnect(); } catch {}
     audio.micNode = null; audio.mix = null; audio.bus = null; audio.hum = null;
     if (!keep) return;
+    if (!r.chunks.length) { toast('The phone stopped the recording before anything was saved. Try again.'); return; }
     const type = r.mime.split(';')[0];
     const blob = new Blob(r.chunks, { type });
     const sc = current();
@@ -1730,9 +1735,15 @@ function stopRecording(keep) {
     keepLast(S.last);   // a copy on the phone, so a take is never lost even if the page closes
     // you tapped stop: straight to Save Video while that tap still counts. The test ended by itself:
     // ask with a big Save button (iPhone needs a tap before it lets a page save a video)
-    if (r.byTap) offerSave().then(ok => { if (!ok) askSave(); }); else askSave();
+    // the big Save button always shows; a tap on stop also opens the share sheet straight away
+    askSave();
+    if (r.byTap) { const L = S.last; offerSave().then(() => { if (L.saved && S.last === L) $('#savePrompt').hidden = true; }); }
   };
-  r.recorder.stop();
+  // the phone can stop the recorder by itself (camera or mic interrupted): keep what it recorded
+  if (r.recorder.state === 'inactive') { finish(); return; }
+  r.recorder.onstop = finish;
+  setTimeout(finish, 4000);   // if the last chunk never arrives, save what there is
+  try { r.recorder.stop(); } catch { finish(); }
 }
 
 /* ───────────── 5. done ───────────── */
@@ -1798,7 +1809,7 @@ $('#spLater').addEventListener('click', () => { $('#savePrompt').hidden = true; 
 /* the last take, kept in the phone's browser storage until the next one */
 function idb() { return new Promise((res, rej) => { const q = indexedDB.open('phone-recorder', 1); q.onupgradeneeded = () => q.result.createObjectStore('takes'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
 async function keepLast(L) { try { const db = await idb(); db.transaction('takes', 'readwrite').objectStore('takes').put({ blob: L.blob, name: L.name, secs: L.secs, at: Date.now(), saved: false, title: current().book || current().name }, 'last'); } catch {} }
-async function markSaved(L) { try { const db = await idb(); const os = db.transaction('takes', 'readwrite').objectStore('takes'); const g = os.get('last'); g.onsuccess = () => { if (g.result && g.result.name === L.name) os.put({ ...g.result, saved: true }, 'last'); }; } catch {} }
+async function markSaved(L) { L.saved = true; try { const db = await idb(); const os = db.transaction('takes', 'readwrite').objectStore('takes'); const g = os.get('last'); g.onsuccess = () => { if (g.result && g.result.name === L.name) os.put({ ...g.result, saved: true }, 'last'); }; } catch {} }
 async function loadLast() { try { const db = await idb(); return await new Promise(res => { const g = db.transaction('takes').objectStore('takes').get('last'); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); }); } catch { return null; } }
 /* on the first screen: a take that was never saved gets a Save button */
 async function showUnsaved() {
